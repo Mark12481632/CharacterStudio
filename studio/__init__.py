@@ -1,0 +1,142 @@
+import os
+import re
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from threading import Lock
+
+from flask import Flask, Response, abort, render_template, request
+
+from . import images
+
+
+def create_app(directory=None):
+    app = Flask(__name__)
+    app.config.update(
+        MAX_CONTENT_LENGTH=12 * 1024**2, TRUSTED_HOSTS=["localhost", "127.0.0.1"]
+    )
+    root = Path(directory or app.instance_path)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    busy = Lock()
+
+    def connect():
+        db = sqlite3.connect(root / "studio.sqlite")
+        db.row_factory = sqlite3.Row
+        return db
+
+    with closing(connect()) as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS characters(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE,photo BLOB);
+        CREATE TABLE IF NOT EXISTS gallery(id INTEGER PRIMARY KEY AUTOINCREMENT,prompt TEXT,mode TEXT,names TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,photo BLOB);
+        """)
+
+    @app.before_request
+    def guard():
+        if request.method == "POST" and request.headers.get("X-Studio") != "1":
+            abort(403)
+
+    @app.after_request
+    def protect(response):
+        response.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            }
+        )
+        return response
+
+    @app.errorhandler(413)
+    def too_large(error):
+        return {"error": "Upload must be below 12 MiB including form data."}, 413
+
+    @app.errorhandler(ValueError)
+    def invalid(error):
+        return {"error": str(error)}, 400
+
+    @app.get("/")
+    def home():
+        page = max(1, request.args.get("page", 1, type=int))
+        with closing(connect()) as db:
+            cast = db.execute("SELECT id,name FROM characters ORDER BY id").fetchall()
+            shots = db.execute(
+                "SELECT id,prompt,mode,names,created FROM gallery ORDER BY id DESC LIMIT 13 OFFSET ?",
+                ((page - 1) * 12,),
+            ).fetchall()
+        return render_template(
+            "index.html",
+            cast=cast,
+            shots=shots,
+            page=page,
+            ready=bool(os.getenv("OPENAI_API_KEY")),
+        )
+
+    @app.get("/<kind>/<int:ident>")
+    def photo(kind, ident):
+        if kind not in ("characters", "gallery"):
+            abort(404)
+        with closing(connect()) as db:
+            row = db.execute(
+                f"SELECT photo FROM {kind} WHERE id=?", (ident,)
+            ).fetchone()
+        if row is None:
+            abort(404)
+        return Response(
+            row[0], mimetype="image/png" if kind == "gallery" else "image/jpeg"
+        )
+
+    @app.post("/characters")
+    def add():
+        name = request.form.get("name", "").strip()
+        if not re.fullmatch(r"[\w][\w '-]{0,39}", name) or "photo" not in request.files:
+            raise ValueError(
+                "Choose a photo and a name of 1–40 letters, numbers, spaces, apostrophes, underscores or hyphens."
+            )
+        data = images.normalize(request.files["photo"])
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            names = [r[0].casefold() for r in db.execute("SELECT name FROM characters")]
+            if len(names) >= 10 or name.casefold() in names:
+                raise ValueError("Use a unique name. The library holds ten characters.")
+            db.execute("INSERT INTO characters(name,photo) VALUES(?,?)", (name, data))
+        return {}
+
+    @app.post("/remove/<int:ident>")
+    def remove(ident):
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM characters WHERE id=?", (ident,))
+        return {}
+
+    @app.post("/matches")
+    def matches():
+        with closing(connect()) as db:
+            names = [r[0] for r in db.execute("SELECT name FROM characters")]
+        return {"names": images.match(request.form.get("prompt", "")[:8000], names)}
+
+    @app.post("/generate")
+    def generate():
+        prompt = request.form.get("prompt", "").strip()
+        mode = request.form.get("mode", "auto")
+        if not 1 <= len(prompt) <= 8000 or mode not in ("auto", "low"):
+            raise ValueError("Enter 1–8,000 characters and select a moderation level.")
+        if not busy.acquire(blocking=False):
+            return {"error": "Another generation is running."}, 409
+        try:
+            with closing(connect()) as db, db:
+                cast = dict(db.execute("SELECT name,photo FROM characters"))
+                names = images.match(prompt, list(cast))
+                data = images.render(
+                    os.getenv("OPENAI_API_KEY"),
+                    prompt,
+                    mode,
+                    {n: cast[n] for n in names},
+                )
+                db.execute(
+                    "INSERT INTO gallery(prompt,mode,names,photo) VALUES(?,?,?,?)",
+                    (prompt, mode, ", ".join(names), data),
+                )
+            return {}
+        finally:
+            busy.release()
+
+    return app

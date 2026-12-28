@@ -1,0 +1,53 @@
+const scene = document.querySelector('#scene');
+const promptBox = document.querySelector('#prompt');
+const refs = document.querySelector('#refs');
+const notice = document.querySelector('output');
+const draft = 'studio-draft';
+promptBox.value = sessionStorage.getItem(draft) || '';
+
+async function post(url, data) {
+  const response = await fetch(url, {method:'POST', headers:{'X-Studio':'1'}, body:data});
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw Error(result?.error || 'Request failed. Check the server and upload size.');
+  return result;
+}
+
+let version = 0;
+function preview() {
+  sessionStorage.setItem(draft, promptBox.value);
+  const current = ++version;
+  refs.textContent = 'Checking references…';
+  setTimeout(async () => {
+    if (current !== version) return;
+    try {
+      const {names} = await post('/matches', new FormData(scene));
+      if (current === version) refs.textContent = names.length ? 'Attaching: ' + names.join(', ') : 'No photos attached. Mention a character by name.';
+    } catch {
+      if (current === version) refs.textContent = 'Reference preview unavailable.';
+    }
+  }, 180);
+}
+promptBox.oninput = preview;
+preview();
+document.querySelectorAll('.insert').forEach(button => button.onclick = () => {
+  const space = /\S$/.test(promptBox.value.slice(0,promptBox.selectionStart)) ? ' ' : '';
+  promptBox.setRangeText(space + button.textContent + ' ', promptBox.selectionStart, promptBox.selectionEnd, 'end');
+  promptBox.focus();
+  preview();
+});
+for (const form of document.forms) form.onsubmit = async event => {
+  event.preventDefault();
+  if (form.action.includes('/remove/') && !confirm('Remove this reference photo?')) return;
+  const data = new FormData(form);
+  const controls = document.querySelectorAll('form :enabled, button.insert');
+  controls.forEach(el => el.disabled = true);
+  notice.textContent = form === scene ? 'Generating… Keep this tab open.' : 'Saving…';
+  try {
+    await post(form.action, data);
+    if (form === scene) sessionStorage.removeItem(draft);
+    location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
+  } catch (error) {
+    notice.textContent = error.message;
+    controls.forEach(el => el.disabled = false);
+  }
+};

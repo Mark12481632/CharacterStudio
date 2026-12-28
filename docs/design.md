@@ -1,0 +1,32 @@
+# Architecture
+
+Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves same-origin JavaScript and CSS. This is a trusted local, single-user application without login. Never expose it via a public interface, proxy or tunnel. Other local processes can access the service.
+
+## Request flow
+
+- GET / displays names and the newest twelve gallery records for the requested page. GET /characters/:id and /gallery/:id return binary JPEG and PNG content respectively.
+- POST /characters validates input and uses Pillow to decode, resize, orient and re-encode a fresh RGB image without original metadata. An immediate SQLite transaction serialises capacity and case-insensitive uniqueness checks. POST /remove/:id deletes one reference.
+- POST /matches runs the same escaped regular expression matcher as POST /generate. The latter takes a fresh snapshot, maps numbered references in first-mention order and applies photographic instructions. Keep the library stable while composing.
+- The framework-independent studio/images.py calls [generations](https://developers.openai.com/api/reference/resources/images/methods/generate) or [edits](https://developers.openai.com/api/reference/resources/images/methods/edit) over HTTPS with a bearer key. Edits use JSON data URLs and disable stored edit continuation. Both request gpt-image-2.6-sunburst, max quality, PNG and explicit moderation. Verify these settings against the [image guide](https://developers.openai.com/api/docs/guides/image-generation) when upgrading.
+- A process lock rejects simultaneous generations with HTTP 409. Network connect/read timeouts are 10/300 seconds. There are no automatic retries. A successful base64 PNG is verified before insertion. A crash after billing but before commit can lose a result.
+
+## Storage and trust
+
+The application creates instance/studio.sqlite on first launch. Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Back up before schema changes. CREATE IF NOT EXISTS does not migrate existing tables.
+
+Host restrictions, a required X-Studio header on writes, no cross-origin permissions, a same-origin content security policy and no-store responses limit browser exposure. Never log keys, request bodies or raw provider errors. API keys stay on the server. Local disk access and trusted local programs remain outside this boundary.
+
+## Development
+
+From the repository root activate the environment with `source .venv/bin/activate`. Run the same checks as CI.
+
+```sh
+ruff check .
+ruff format --check .
+node --check studio/static/studio.js
+python -m pytest -q
+```
+
+Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node checks syntax only. For a manual smoke test start without a key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
+
+Use Python 3.14 and Node.js for development. Update requirements.in and regenerate pins with `uv pip compile requirements.in -o requirements.txt`. Review dependency changes and run all checks in a fresh environment.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CharacterStudio</title>
+<link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/studio.js"></script>
+</head>
+<body>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="#gallery">Gallery ↓</a></div></header>
+<main class="wrap">
+<div class="row"><h1>New scene</h1><small>Sunburst · Max · 1024 × 1024</small></div>
+<div class="layout">
+<section>
+<h2>Characters <small>{{cast|length}} / 10</small></h2>
+{% for person in cast %}
+<div class="row person"><img src="/characters/{{person.id}}" alt=""><button class="insert" type="button">{{person.name}}</button>
+<form action="/remove/{{person.id}}" method="post"><button aria-label="Remove {{person.name}}" title="Remove character">×</button></form></div>
+{% else %}<p>Add a portrait and give your character a unique name.</p>{% endfor %}
+{% if cast|length < 10 %}
+<form method="post" action="/characters" enctype="multipart/form-data">
+<label>Character name<input name="name" placeholder="e.g. Mara" required maxlength="40"></label>
+<label>Reference photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+<button class="wide">＋ Add character</button>
+</form>{% endif %}
+</section>
+<section>
+<form action="/generate" method="post" id="scene">
+<label for="prompt">Scene prompt</label>
+<textarea name="prompt" id="prompt" maxlength="8000" required placeholder="Mara waits at a tram stop in Zürich, late afternoon light reflected in the wet street…"></textarea>
+<p id="refs" aria-live="polite">Mention a character by name to attach their photo.</p>
+<div class="row"><label for="mode">Moderation</label><select name="mode" id="mode"><option value="auto">Default (auto)</option><option value="low">Low (low)</option></select></div>
+<p>OpenAI receives your prompt and matched photos. API charges apply.</p>
+{% if not ready %}<p class="warning">Set OPENAI_API_KEY and restart to enable generation.</p>{% endif %}
+<button class="wide primary" {% if not ready %}disabled{% endif %}>Generate image →</button>
+</form>
+</section>
+</div>
+<h2 id="gallery">Gallery</h2>
+<div class="gallery">
+{% for shot in shots[:12] %}
+<article><a href="/gallery/{{shot.id}}"><img loading="lazy" src="/gallery/{{shot.id}}" alt="{{shot.prompt}}"></a>
+<div><small>{{shot.created}} UTC · {{shot.mode}}</small><p>{{shot.prompt}}</p>
+<p>{{shot.names or 'No references'}}</p><a href="/gallery/{{shot.id}}" download="scene-{{shot.id}}.png">Download PNG ↓</a></div></article>
+{% else %}<p>Your generated images will appear here.</p>{% endfor %}
+</div>
+<nav>{% if page>1 %}<a href="/?page={{page-1}}#gallery">← Newer</a>{% endif %}
+{% if shots|length>12 %}<a href="/?page={{page+1}}#gallery">Older →</a>{% endif %}</nav>
+</main><output role="status"></output>
+</body></html>

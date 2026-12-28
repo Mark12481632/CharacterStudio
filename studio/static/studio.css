@@ -1,0 +1,38 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#202f2c;font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1100px,92%);margin:auto}
+header{border-bottom:1px solid #d9dcd4;padding:19px 0}
+strong{font-size:21px;letter-spacing:-.8px}
+.logo{color:#c65227;font-size:29px;vertical-align:middle}
+.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2{font:normal 48px Georgia,serif;letter-spacing:-1.5px;margin:38px 0 24px}
+h2{font-size:32px;letter-spacing:-.7px}
+section h2{margin:0 0 20px}
+small,p{color:#596963;font:14px/1.6 system-ui;letter-spacing:0}
+.layout,.gallery{display:grid;grid-template-columns:1fr 2fr;gap:22px;align-items:start}
+section,article{background:white;border:1px solid #dddfd8;border-radius:18px;overflow:hidden;min-width:0}
+section,article div{padding:clamp(18px,3vw,30px)}
+label{display:block;font-weight:600;font-size:15px}
+input,button,textarea,select{font:inherit;color:inherit;border:1px solid #cfd6ce;background:white;padding:12px;border-radius:10px;max-width:100%}
+input,textarea,.wide{display:block;width:100%;margin:8px 0 18px}
+input[type=file]{font-size:13px}
+textarea{min-height:190px;resize:vertical;font:19px/1.5 Georgia,serif;background:#fbfbf8}
+button,select{cursor:pointer}
+button:hover{background:#e8f1ea}
+.wide{margin-bottom:0;font-weight:600}
+.primary,output{background:#19574a;color:white}
+.primary:hover{background:#103e34}
+button:disabled{opacity:.55;cursor:default}
+.person{margin-bottom:14px}
+.person img{width:48px;height:48px;object-fit:cover;border-radius:12px}
+.person button{padding:6px 10px;border:none;overflow-wrap:anywhere}
+.insert{margin-right:auto}
+a,#refs{color:#176251;font-weight:600;overflow-wrap:anywhere}
+.warning{color:#a03919}
+.gallery{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));padding-bottom:25px}
+article img{display:block;width:100%;aspect-ratio:1}
+article{max-width:540px;overflow-wrap:anywhere}
+article p{white-space:pre-wrap}
+output:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:14px 22px;border-radius:12px;width:max-content;max-width:90%;pointer-events:none}
+nav{padding-bottom:70px}
+@media(max-width:760px){.layout,.gallery{grid-template-columns:1fr}h1{font-size:36px}.row small{text-align:right;max-width:140px}}

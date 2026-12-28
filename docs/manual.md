@@ -1,0 +1,44 @@
+# CharacterStudio user manual
+
+## First launch
+
+1. Open Terminal on your Mac. Type `cd `, drag the CharacterStudio folder from Finder into Terminal and press Return.
+2. Follow the [quick start](../README.md). The first two commands install the environment and dependencies once. On subsequent launches use only `.venv/bin/python -m studio` from this folder.
+3. For generation, create a dedicated [OpenAI project API key](https://platform.openai.com/api-keys) with image access and check billing. Paste it at the Terminal prompt. The characters remain invisible. The app keeps the key in process memory for this run. An existing OPENAI_API_KEY environment variable skips the prompt. Never paste secrets into the scene editor, chat or source files.
+4. Open [the local app](http://127.0.0.1:8765) in Safari. Keep Terminal running. Pressing Return without a key still lets you manage photos and browse saved images.
+
+## Prepare your characters
+
+Use a clear, evenly lit portrait of one person with permission to use their likeness. Pick a unique name like Mara Bell. Names accept 1–40 letters, numbers, underscores, spaces, straight apostrophes or hyphens, beginning with a letter, number or underscore. Avoid common words that could match accidentally.
+
+Select a JPEG, PNG or WebP still and click **Add character**. The limit is 25 megapixels and slightly under 12 MiB per upload including form data. For iPhone HEIC photos, open the photo in Preview on the Mac and choose File → Export → JPEG. Large photos are scaled to fit 2048 × 2048. Transparent areas become white. Keep your originals.
+
+Each of ten slots holds one image. Click × and confirm to remove a reference. Add it again to change the name or portrait. Removal leaves past generations intact.
+
+## Compose and generate
+
+Click a character name to insert it or type it directly. Try “Mara Bell sits beside Jonas at a café window. Mara Bell wears a green jacket. Jonas looks towards the lake. Soft morning light, candid 50 mm photograph.”
+
+Check the attachment list. Matching ignores case, uses whole names and prefers the longest match at each position. Repeated mentions attach once. Even negative mentions count. Remove the name entirely to exclude a photo. Use one tab so the library stays unchanged between preview and generation.
+
+Choose **Default (auto)** for standard filtering or **Low (low)** for less restrictive filtering. Both filter content. Click **Generate image** once. Only the prompt and matching portraits are sent to OpenAI. No matches means a text-only generation. Allow several minutes. Identity, pose and exact placement can vary. Fewer characters and clear descriptions help.
+
+## Costs and privacy
+
+Each click requests one 1024 × 1024 maximum-quality image. Charges depend on actual tokens. For illustration, 5,000 output tokens, 2,000 image input tokens and 100 prompt tokens cost about $0.167 at $30, $8 and $5 per million respectively. This is an example, not a quote for maximum quality. More references and retries can increase cost. Check [pricing](https://developers.openai.com/api/docs/pricing) and [usage](https://platform.openai.com/usage).
+
+The [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) apply to submitted material. The local database is unencrypted. Protect your Mac account and backups. The current draft is held in browser session storage. Clear site data to remove drafts.
+
+## Gallery and backups
+
+New results appear first, with the original prompt, names, moderation and UTC time. Click an image to view full size or **Download PNG** to save a separate copy. Use Older and Newer to browse pages of twelve.
+
+Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup or individual gallery deletion. Monitor disk space.
+
+## Troubleshooting
+
+- **Generation disabled** — restart the server and supply a key. Refresh Safari.
+- **Rejected request** — review prompt, reference photos and model availability. Check organisation verification if access is denied.
+- **Rate or credit warning** — check billing and wait before retrying.
+- **Interrupted connection** — refresh the gallery and check usage before resubmitting. The original request may have been billed.
+- **Address in use** — check whether an earlier Terminal window is already serving the app.

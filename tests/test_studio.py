@@ -1,0 +1,106 @@
+import base64
+from io import BytesIO
+from unittest.mock import Mock
+
+import pytest
+from PIL import Image
+
+from studio import create_app, images
+
+
+def photo(color="red"):
+    stream = BytesIO()
+    Image.new("RGB", (20, 30), color).save(stream, "PNG")
+    stream.seek(0)
+    return stream
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
+    app = create_app(tmp_path)
+    app.testing = True
+    return app.test_client()
+
+
+def send(client, path, **data):
+    return client.post(path, data=data, headers={"X-Studio": "1"})
+
+
+def add(client, name, color="red"):
+    return send(client, "/characters", name=name, photo=(photo(color), "photo.png"))
+
+
+def test_match():
+    assert images.match(
+        "Annette, ANN LEE, Zoë's friend Ann. Zoë", ["Ann", "Ann Lee", "Zoë"]
+    ) == ["Ann Lee", "Zoë", "Ann"]
+    assert images.match("Anna", ["Ann"]) == []
+
+
+def test_upload(client):
+    assert add(client, "Lee").status_code == 200
+    assert add(client, "LEE").status_code == 400
+    assert (
+        send(
+            client, "/characters", name="Bad", photo=(BytesIO(b"bad"), "bad.png")
+        ).status_code
+        == 400
+    )
+    for i in range(9):
+        assert add(client, str(i)).status_code == 200
+    assert add(client, "Too many").status_code == 400
+    assert send(client, "/remove/1").status_code == 200
+    assert client.get("/characters/1").status_code == 404
+    assert add(client, "Lee").status_code == 200
+
+
+def test_flow(client, tmp_path, monkeypatch):
+    for name, color in [("Mara", "blue"), ("Ben", "red"), ("Sam", "green")]:
+        add(client, name, color)
+    assert b"Mara" in client.get("/").data
+    prompt = "Ben beside mara and Ben"
+    assert send(client, "/matches", prompt=prompt).json["names"] == ["Ben", "Mara"]
+    png = photo().read()
+    response = Mock(status_code=200)
+    response.json.return_value = {
+        "data": [{"b64_json": base64.b64encode(png).decode()}]
+    }
+    post = Mock(return_value=response)
+    monkeypatch.setattr(images.requests, "post", post)
+    assert send(client, "/generate", prompt=prompt, mode="low").status_code == 200
+    args, kwargs = post.call_args
+    body = kwargs["json"]
+    assert args[0].endswith("/images/edits")
+    assert body["moderation"] == "low" and body["quality"] == "max"
+    assert "Reference 1: Ben" in body["prompt"]
+    assert [base64.b64decode(x["image_url"].split(",")[1]) for x in body["images"]] == [
+        client.get(f"/characters/{i}").data for i in (2, 1)
+    ]
+    reopened = create_app(tmp_path).test_client()
+    assert reopened.get("/gallery/1").data == png
+    page = reopened.get("/").data
+    assert prompt.encode() in page and b"download=" in page and b"test-only" not in page
+    assert send(client, "/generate", prompt="a lake").status_code == 200
+    args, kwargs = post.call_args
+    assert args[0].endswith("/generations")
+    assert "images" not in kwargs["json"] and kwargs["json"]["moderation"] == "auto"
+
+
+def test_guards(client, monkeypatch):
+    assert client.post("/generate").status_code == 403
+    assert client.get("/", headers={"Host": "evil.example"}).status_code == 400
+    assert send(client, "/generate", prompt=" ").status_code == 400
+    assert send(client, "/generate", prompt="a", mode="off").status_code == 400
+    monkeypatch.delenv("OPENAI_API_KEY")
+    assert "OPENAI_API_KEY" in send(client, "/generate", prompt="a").json["error"]
+
+
+@pytest.mark.parametrize("status", [200, 400, 401, 403, 429, 500])
+def test_errors(status, client, monkeypatch):
+    response = Mock(status_code=status)
+    response.json.return_value = {"data": []}
+    monkeypatch.setattr(images.requests, "post", Mock(return_value=response))
+    result = send(client, "/generate", prompt="test")
+    assert result.status_code == 400 and b"test-only" not in result.data
+    assert client.get("/gallery/1").status_code == 404
