@@ -19,7 +19,7 @@ Each of ten slots holds one image. Click × and confirm to remove a reference. A
 
 Click a character name to insert it or type it directly. Try “Mara Bell sits beside Jonas at a café window. Mara Bell wears a green jacket. Jonas looks towards the lake. Soft morning light, candid 50 mm photograph.”
 
-Check the attachment list. Matching ignores case, uses whole names and prefers the longest match at each position. Repeated mentions attach once. Even negative mentions count. Remove the name entirely to exclude a photo. Use one tab so the library stays unchanged between preview and generation.
+Check the numbered attachment list. Image 1 corresponds to the first character mentioned in the scene or a speaker label, Image 2 to the next distinct character, and so on. This order is independent of upload order and camera position. Names inside marked captions, speech and thoughts do not count. Matching ignores case, uses whole names and prefers the longest match at each position. Repeated mentions attach once. Even negative mentions count. Remove the name entirely to exclude a photo. Use one tab so the library stays unchanged between preview and generation.
 
 Choose **Low** for a quick, lower-cost 816 × 816 preview or **High** for maximum quality at 1024 × 1024. High is the initial default. The tab remembers your selection. On a preview, **Reuse prompt at High** restores the prompt and moderation setting for review. Check the current reference photos before clicking Generate. A new generation costs extra and may change the composition.
 
@@ -88,6 +88,12 @@ Deleting a gallery preserves its PDFs. You can then select from all remaining ga
 ### Backups
 
 Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup. Monitor disk space.
+
+## Investigate swapped identities
+
+When launched with `.venv/bin/python -m studio`, Terminal shows a timestamped JSON line just before each image request. Compare the numbered preview with the `references` entries and the identity instructions in `prompt`. These numbers are one-based and follow the attached files. The prompt includes automatic composition instructions. Check for conflicts with requested positions. Even with the correct mapping, generated faces can vary.
+
+The log contains private scene descriptions and names, including unsuccessful requests. Keep Terminal scrollback private. The app writes no separate log file. To turn debugging off, start with `STUDIO_DEBUG_PROMPTS=0 .venv/bin/python -m studio`.
 
 ## Troubleshooting
 

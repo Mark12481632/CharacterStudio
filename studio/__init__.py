@@ -171,17 +171,16 @@ def create_app(directory=None):
             db.execute("DELETE FROM characters WHERE id=?", (ident,))
         return {}
 
+    def prepare_scene(prompt, cast):
+        scene, lines, mentions = lettering.parse_with_mentions(prompt, cast)
+        return scene, lines, images.match(mentions, cast)
+
     @app.post("/matches")
     def matches():
         with closing(connect()) as db:
             names = [r[0] for r in db.execute("SELECT name FROM characters")]
-        scene, lines = lettering.parse(request.form.get("prompt", "")[:8000], names)
-        return {
-            "localLettering": True,
-            "names": images.match(
-                scene + "\n" + "\n".join(line.who for line in lines), names
-            ),
-        }
+        _, _, selected = prepare_scene(request.form.get("prompt", "")[:8000], names)
+        return {"localLettering": True, "names": selected}
 
     @app.get("/gallery/<int:ident>/original")
     def original(ident):
@@ -274,11 +273,8 @@ def create_app(directory=None):
         try:
             with closing(connect()) as db, db:
                 cast = dict(db.execute("SELECT name,photo FROM characters"))
-                scene, lines = lettering.parse(prompt, list(cast))
+                scene, lines, names = prepare_scene(prompt, list(cast))
                 boxes = lettering.layout(lines)
-                names = images.match(
-                    scene + "\n" + "\n".join(line.who for line in lines), list(cast)
-                )
                 data = images.render(
                     os.getenv("OPENAI_API_KEY"),
                     lettering.instruction(scene, boxes),

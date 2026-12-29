@@ -33,7 +33,7 @@ function preview() {
     if (current !== version) return;
     try {
       const {names} = await post('/matches', new FormData(scene));
-      if (current === version) refs.textContent = names.length ? 'Attaching: ' + names.join(', ') : 'No photos attached. Mention a character by name.';
+      if (current === version) refs.textContent = names.length ? 'Attaching: ' + names.map((name,i) => 'Image ' + (i+1) + ' = ' + name).join(' · ') : 'No photos attached. Mention a character by name.';
     } catch {
       if (current === version) refs.textContent = 'Reference preview unavailable.';
     }

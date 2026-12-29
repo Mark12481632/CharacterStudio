@@ -1,4 +1,6 @@
 import base64
+import json
+import logging
 import sqlite3
 from io import BytesIO
 from unittest.mock import Mock
@@ -74,7 +76,8 @@ def test_flow(client, tmp_path, monkeypatch):
     body = kwargs["json"]
     assert args[0].endswith("/images/edits")
     assert body["moderation"] == "low" and body["quality"] == "max"
-    assert "Reference 1: Ben" in body["prompt"]
+    assert 'Image 1 = "Ben"' in body["prompt"]
+    assert 'Image 2 = "Mara"' in body["prompt"]
     assert [base64.b64decode(x["image_url"].split(",")[1]) for x in body["images"]] == [
         client.get(f"/characters/{i}").data for i in (2, 1)
     ]
@@ -221,3 +224,74 @@ def test_existing_gallery_upgrade(tmp_path):
         client = create_app(tmp_path).test_client()
         assert b"High quality" in client.get("/").data
         assert client.get("/gallery/1").data == original
+
+
+def test_interleaved_references_and_debug_log(client, monkeypatch, caplog):
+    for name, color in [
+        ("Ann", "blue"),
+        ("Mark", "red"),
+        ("Ann Lee", "green"),
+        ("Sue", "yellow"),
+    ]:
+        add(client, name, color)
+    prompt = (
+        'Caption: "Sue alone"\nANN LEE says: "Local words"\n'
+        'Mark stands beside Ann Lee.\nAnn thinks: "Hidden"\nMark smiles.'
+    )
+    order = ["Ann Lee", "Mark", "Ann"]
+    assert send(client, "/matches", prompt=prompt).json["names"] == order
+    response = Mock(status_code=400)
+    response.json.return_value = {"error": {"message": "Synthetic rejection"}}
+    post = Mock(return_value=response)
+    monkeypatch.setattr(images.requests, "post", post)
+    with caplog.at_level(logging.DEBUG, logger="studio.references"):
+        assert send(client, "/generate", prompt=prompt).status_code == 400
+    body = post.call_args.kwargs["json"]
+    entries = [
+        json.loads(r.getMessage())
+        for r in caplog.records
+        if r.name == "studio.references"
+    ]
+    assert entries == [
+        {
+            "references": [
+                {"image": i, "name": name} for i, name in enumerate(order, 1)
+            ],
+            "prompt": body["prompt"],
+        }
+    ]
+    assert len(body["images"]) == 3
+    for i, (name, ident) in enumerate(zip(order, [3, 2, 1], strict=True), 1):
+        assert f'Image {i} = "{name}"' in body["prompt"]
+        encoded = body["images"][i - 1]["image_url"].split(",")[1]
+        assert base64.b64decode(encoded) == client.get(f"/characters/{ident}").data
+        assert encoded not in caplog.text
+    for excluded in (
+        "test-only",
+        "data:image",
+        "Sue",
+        "Local words",
+        "Hidden",
+        "Synthetic rejection",
+    ):
+        assert excluded not in caplog.text
+
+
+def test_debug_log_redacts_secrets_before_transport(client, monkeypatch, caplog):
+    def fail(*args, **kwargs):
+        entry = json.loads(caplog.records[-1].getMessage())
+        assert entry["references"] == []
+        assert "Scene: " in entry["prompt"]
+        assert "test-only" not in entry["prompt"]
+        assert "example" not in entry["prompt"]
+        assert "payload" not in entry["prompt"]
+        raise images.requests.Timeout()
+
+    monkeypatch.setattr(images.requests, "post", fail)
+    with caplog.at_level(logging.DEBUG, logger="studio.references"):
+        result = send(
+            client,
+            "/generate",
+            prompt="test-only sk-example Bearer example data:image/jpeg;base64,payload",
+        )
+    assert result.status_code == 400 and "Connection failed" in result.json["error"]

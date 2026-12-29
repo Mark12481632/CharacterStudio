@@ -36,7 +36,14 @@ class Line:
 
 
 def parse(prompt, names):
+    scene, lines, _ = parse_with_mentions(prompt, names)
+    return scene, lines
+
+
+def parse_with_mentions(prompt, names):
+    """Keep speaker labels in their original order without matching dialogue."""
     parts = []
+    mentions = []
     lines = []
     cursor = 0
     while match := MARKER.search(prompt, cursor):
@@ -65,11 +72,13 @@ def parse(prompt, names):
                     raise ValueError("Give a character name before says: or thinks:.")
                 who = name[0]
             before = prefix[: -len(who)]
+        mentions.extend((before, who))
         parts.append(before)
         lines.append(Line(who, kind, text))
         cursor = quote.end()
     parts.append(prompt[cursor:])
-    return " ".join(parts).strip(), lines
+    mentions.append(prompt[cursor:])
+    return " ".join(parts).strip(), lines, "\n".join(mentions)
 
 
 def fit(text, width, height, start):

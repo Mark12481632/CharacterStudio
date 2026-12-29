@@ -1,11 +1,15 @@
 """Image processing and OpenAI transport. No web framework dependencies."""
 
 import base64
+import json
+import logging
 import re
 from io import BytesIO
 
 import requests
 from PIL import Image, ImageOps
+
+request_log = logging.getLogger("studio.references")
 
 MODEL = "gpt-image-2.6-sunburst"
 
@@ -48,31 +52,69 @@ def match(prompt, names):
     )
 
 
+def redact(value, key):
+    return re.sub(
+        r"(?i)(?:\bsk-|\bBearer\s+|data:image/)\S+",
+        "[redacted]",
+        value.replace(key, "[redacted]"),
+    )
+
+
+def construct_prompt(scene, indexed):
+    instructions = [
+        "Create a photorealistic photograph with natural skin texture, realistic optics and coherent lighting."
+    ]
+    if indexed:
+        instructions.extend(
+            [
+                "Character identities in attachment order (image numbering starts at 1):",
+                *(
+                    f'Image {index} = "{name}". Use only image {index} for {name}’s identity.'
+                    for index, name, _ in indexed
+                ),
+                "Preserve each person's facial features and proportions. Keep identities distinct. "
+                "Never swap faces, roles or actions between characters or blend their features. "
+                "Image numbers identify attachments, not left-to-right positions in the scene.",
+            ]
+        )
+    return "\n".join([*instructions, "Scene: " + scene])
+
+
 def render(key, prompt, mode, refs, *, quality="high"):
     detail, size = PRESETS[quality]
     if not key:
         raise ValueError("Set OPENAI_API_KEY and restart CharacterStudio.")
-    mapping = " ".join(f"Reference {i}: {name}." for i, name in enumerate(refs, 1))
-    instruction = (
-        "Create a photorealistic photograph with natural skin texture, realistic optics and coherent lighting. "
-        "Preserve each referenced person's distinct facial features, proportions and identity. Avoid blending identities. "
-    )
+    indexed = [(i, name, photo) for i, (name, photo) in enumerate(refs.items(), 1)]
     body = {
         "model": MODEL,
         "quality": detail,
         "size": size,
         "moderation": mode,
-        "prompt": instruction + mapping + "\nScene: " + prompt,
+        "prompt": construct_prompt(prompt, indexed),
         "output_format": "png",
     }
     endpoint = "generations"
-    if refs:
+    if indexed:
         endpoint = "edits"
         body["images"] = [
             {"image_url": "data:image/jpeg;base64," + base64.b64encode(data).decode()}
-            for data in refs.values()
+            for _, _, data in indexed
         ]
         body["store"] = False
+    if request_log.isEnabledFor(logging.DEBUG):
+        request_log.debug(
+            "%s",
+            json.dumps(
+                {
+                    "references": [
+                        {"image": i, "name": redact(name, key)}
+                        for i, name, _ in indexed
+                    ],
+                    "prompt": redact(body["prompt"], key),
+                },
+                ensure_ascii=False,
+            ),
+        )
     try:
         response = requests.post(
             "https://api.openai.com/v1/images/" + endpoint,
@@ -127,10 +169,7 @@ def rejection_message(response, key):
     def clean(value):
         if not isinstance(value, str):
             return ""
-        value = value.replace(key, "[redacted]")
-        return re.sub(
-            r"(?i)(?:\bsk-|\bBearer\s+|data:image/)\S+", "[redacted]", value.strip()
-        )
+        return redact(value.strip(), key)
 
     message = clean(error.get("message"))
     code = clean(error.get("code")) or clean(error.get("type"))
