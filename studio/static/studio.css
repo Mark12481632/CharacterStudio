@@ -38,3 +38,4 @@ nav{padding-bottom:70px}
 @media(max-width:760px){.layout,.gallery{grid-template-columns:1fr}h1{font-size:36px}.row small{text-align:right;max-width:140px}}
 .delete-image button{color:#9e3021;border-color:#ebc8c0}
 .delete-image button:hover{background:#fff0eb}
+#rejection{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;color:#862f1d;background:#fff2ec;padding:16px;border-radius:10px;margin:14px 0}

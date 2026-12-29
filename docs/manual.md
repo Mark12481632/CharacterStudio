@@ -40,7 +40,7 @@ Stop the server with Control-C before copying the entire instance folder to a pr
 ## Troubleshooting
 
 - **Generation disabled** — restart the server and supply a key. Refresh Safari.
-- **Rejected request** — review prompt, reference photos and model availability. Check organisation verification if access is denied.
+- **Rejected request** — read the message above Generate image. When available, it includes OpenAI’s message, error code, moderation stage and categories. Input refers to the prompt or references. Output refers to the generated result. OpenAI may give only a broad reason or no details. Authentication errors use a local message. The panel may include prompt text, so check before sharing screenshots.
 - **Rate or credit warning** — check billing and wait before retrying.
 - **Interrupted connection** — refresh the gallery and check usage before resubmitting. The original request may have been billed.
 - **Address in use** — check whether an earlier Terminal window is already serving the app.

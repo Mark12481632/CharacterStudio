@@ -33,6 +33,7 @@
 <div class="row"><label for="mode">Moderation</label><select name="mode" id="mode"><option value="auto">Default (auto)</option><option value="low">Low (low)</option></select></div>
 <p>OpenAI receives your prompt and matched photos. API charges apply.</p>
 {% if not ready %}<p class="warning">Set OPENAI_API_KEY and restart to enable generation.</p>{% endif %}
+<div id="rejection" role="alert" hidden></div>
 <button class="wide primary" {% if not ready %}disabled{% endif %}>Generate image →</button>
 </form>
 </section>

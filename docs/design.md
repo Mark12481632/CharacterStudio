@@ -11,6 +11,8 @@ Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves 
 - The framework-independent studio/images.py calls [generations](https://developers.openai.com/api/reference/resources/images/methods/generate) or [edits](https://developers.openai.com/api/reference/resources/images/methods/edit) over HTTPS with a bearer key. Edits use JSON data URLs and disable stored edit continuation. Both request gpt-image-2.6-sunburst, max quality, PNG and explicit moderation. Verify these settings against the [image guide](https://developers.openai.com/api/docs/guides/image-generation) when upgrading.
 - A process lock rejects simultaneous generations with HTTP 409. Network connect/read timeouts are 10/300 seconds. There are no automatic retries. A successful base64 PNG is verified before insertion. A crash after billing but before commit can lose a result.
 
+The provider extracts selected fields from [OpenAI rejection responses](https://developers.openai.com/api/docs/guides/image-generation). It redacts the configured key and credential patterns, skips HTTP 401 bodies and falls back to local guidance for unreadable errors. The browser renders plain text in a persistent alert above the generation button. No rejection record is saved.
+
 ## Storage and trust
 
 The application creates instance/studio.sqlite on first launch. Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Back up before schema changes. CREATE IF NOT EXISTS does not migrate existing tables.

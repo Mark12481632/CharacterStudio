@@ -82,17 +82,7 @@ def render(key, prompt, mode, refs):
             "Connection failed. Check API usage before retrying to avoid duplicate charges."
         ) from exc
     if response.status_code != 200:
-        raise ValueError(
-            {
-                400: "Request rejected. Check the prompt, images and model settings.",
-                401: "Check your OpenAI API key.",
-                403: "Check model access and organisation verification.",
-                429: "Check API credit and rate limits.",
-            }.get(
-                response.status_code,
-                "OpenAI request failed. Check usage before retrying.",
-            )
-        )
+        raise ValueError(rejection_message(response, key))
     try:
         data = base64.b64decode(response.json()["data"][0]["b64_json"], validate=True)
         with Image.open(BytesIO(data), formats=["PNG"]) as im:
@@ -110,3 +100,49 @@ def render(key, prompt, mode, refs):
         raise ValueError(
             "Invalid image response. Check usage before retrying."
         ) from exc
+
+
+def rejection_message(response, key):
+    """Expose selected provider fields, never the raw response or auth errors."""
+    status = response.status_code
+    if status == 401:
+        return "Check your OpenAI API key."
+    fallback = {
+        400: "Request rejected. Check the prompt, images and model settings.",
+        403: "Check model access and organisation verification.",
+        429: "Check API credit and rate limits.",
+    }.get(status, "OpenAI request failed. Check usage before retrying.")
+    try:
+        payload = response.json()
+    except ValueError:
+        return fallback
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(error, dict):
+        return fallback
+
+    def clean(value):
+        if not isinstance(value, str):
+            return ""
+        value = value.replace(key, "[redacted]")
+        return re.sub(
+            r"(?i)(?:\bsk-|\bBearer\s+|data:image/)\S+", "[redacted]", value.strip()
+        )
+
+    message = clean(error.get("message"))
+    code = clean(error.get("code")) or clean(error.get("type"))
+    lines = [f"OpenAI (HTTP {status})", message]
+    if code:
+        lines.append(f"Code: {code}")
+    details = error.get("moderation_details")
+    if isinstance(details, dict):
+        stage = clean(details.get("moderation_stage"))
+        if stage:
+            lines.append(f"Moderation stage: {stage}")
+        categories = details.get("categories")
+        if isinstance(categories, list):
+            labels = ", ".join(filter(None, map(clean, categories)))
+            if labels:
+                lines.append(f"Categories: {labels}")
+    if not message and len(lines) == 2:
+        return fallback
+    return "\n".join(filter(None, lines))

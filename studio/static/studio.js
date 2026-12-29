@@ -2,6 +2,7 @@ const scene = document.querySelector('#scene');
 const promptBox = document.querySelector('#prompt');
 const refs = document.querySelector('#refs');
 const notice = document.querySelector('output');
+const rejection = document.querySelector('#rejection');
 const draft = 'studio-draft';
 promptBox.value = sessionStorage.getItem(draft) || '';
 
@@ -43,6 +44,7 @@ for (const form of document.forms) form.onsubmit = async event => {
   const data = new FormData(form);
   const controls = document.querySelectorAll('form :enabled, button.insert');
   controls.forEach(el => el.disabled = true);
+  if (form === scene) rejection.hidden = true;
   notice.textContent = form === scene ? 'Generating… Keep this tab open.' : 'Saving…';
   try {
     await post(form.action, data);
@@ -53,7 +55,14 @@ for (const form of document.forms) form.onsubmit = async event => {
     if (form === scene) sessionStorage.removeItem(draft);
     location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
   } catch (error) {
-    notice.textContent = error.message;
+    if (form === scene) {
+      notice.textContent = '';
+      rejection.hidden = false;
+      rejection.textContent = error.message;
+      rejection.scrollIntoView({block:'nearest'});
+    } else {
+      notice.textContent = error.message;
+    }
     controls.forEach(el => el.disabled = false);
   }
 };

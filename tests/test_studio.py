@@ -128,3 +128,44 @@ def test_delete_gallery_image(client, monkeypatch, tmp_path):
     home = reopened.get("/").data
     assert home.count(b"Download PNG") == 12
     assert b"Older" not in home and b"Mara in scene 0" not in home
+
+
+def test_rejection_details(client, monkeypatch):
+    response = Mock(status_code=400)
+    response.json.return_value = {
+        "error": {
+            "message": "Request blocked. test-only sk-proj-example Bearer example",
+            "code": "moderation_blocked",
+            "moderation_details": {
+                "moderation_stage": "output",
+                "categories": ["violence", "harassment"],
+            },
+            "internal": "private debug data",
+        }
+    }
+    monkeypatch.setattr(images.requests, "post", Mock(return_value=response))
+    result = send(client, "/generate", prompt="test")
+    assert result.status_code == 400
+    message = result.json["error"]
+    assert "Request blocked." in message and "moderation_blocked" in message
+    assert "Moderation stage: output" in message
+    assert "Categories: violence, harassment" in message
+    assert all(s not in message for s in ("test-only", "example", "private debug data"))
+    assert client.get("/gallery/1").status_code == 404
+
+
+def test_rejection_without_message():
+    response = Mock(status_code=400)
+    response.json.return_value = {
+        "error": {
+            "code": "moderation_blocked",
+            "moderation_details": {"moderation_stage": "input"},
+        }
+    }
+    assert "Moderation stage: input" in images.rejection_message(response, "test-only")
+    response.json.side_effect = ValueError("bad response")
+    assert "Request rejected" in images.rejection_message(response, "test-only")
+    response.status_code = 401
+    response.json.reset_mock()
+    assert "API key" in images.rejection_message(response, "test-only")
+    response.json.assert_not_called()
