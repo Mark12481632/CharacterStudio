@@ -1,5 +1,6 @@
 """Parse comic directions and composite lettering locally on a square PNG."""
 
+import json
 import re
 from dataclasses import dataclass
 from io import BytesIO
@@ -171,35 +172,52 @@ def cloud(draw, rect):
             draw.circle(center, radius - inset, fill=color)
 
 
-def compose(data, boxes):
-    if not boxes:
-        return data
-    with Image.open(BytesIO(data)) as source:
-        image = source.convert("RGB")
+def position(box, point):
+    x, y, r, b = box.rect
+    width, height = r - x, b - y
+    pad = 18 if box.line.kind == "thinks" else 0
+    left = min(max(point[0], pad), 1023 - width - pad)
+    top = min(max(point[1], pad), 1023 - height - pad)
+    box.rect = (left, top, left + width, top + height)
+
+
+def pointer(draw, box):
+    x, y, r, b = box.rect
+    tx, ty = box.target
+    cx, cy = (x + r) / 2, (y + b) / 2
+    dx, dy = tx - cx, ty - cy
+    horizontal = abs(dx) * (b - y) > abs(dy) * (r - x)
+    if x <= tx <= r and y <= ty <= b:
+        return
+    # Attach to the edge facing the target, away from the rounded corners.
+    if horizontal:
+        sx, sy = (r if dx > 0 else x), cy
+        px, py = 0, 18
+    else:
+        sx, sy = cx, (b if dy > 0 else y)
+        px, py = 18, 0
+    if box.line.kind == "says":
+        a = (sx - px, sy - py)
+        c = (sx + px, sy + py)
+        draw.polygon([a, (tx, ty), c], fill="white", outline=INK, width=4)
+    else:
+        for fraction, radius in ((0.22, 14), (0.55, 10), (0.86, 6)):
+            draw.circle(
+                (sx + (tx - sx) * fraction, sy + (ty - sy) * fraction),
+                radius,
+                fill="white",
+                outline=INK,
+                width=3,
+            )
+
+
+def overlay(boxes):
     layer = Image.new("RGBA", (1024, 1024))
     draw = ImageDraw.Draw(layer)
     for box in boxes:
         if not box.target:
             continue
-        x, y, r, b = box.rect
-        cx = (x + r) // 2
-        tx, ty = box.target
-        if box.line.kind == "says":
-            draw.polygon(
-                [(cx - 24, b - 15), (tx, ty), (cx + 14, b - 15)],
-                fill="white",
-                outline=INK,
-                width=4,
-            )
-        else:
-            for fraction, radius in ((0.22, 14), (0.55, 10), (0.86, 6)):
-                draw.circle(
-                    (cx + (tx - cx) * fraction, b + (ty - b) * fraction),
-                    radius,
-                    fill="white",
-                    outline=INK,
-                    width=3,
-                )
+        pointer(draw, box)
     for box in boxes:
         x, y, r, b = box.rect
         cx = (x + r) // 2
@@ -215,13 +233,6 @@ def compose(data, boxes):
                 outline=INK,
                 width=4,
             )
-            # Open the outline at the join, keeping the tip dark and sharp.
-            tx, ty = box.target
-            fraction = 15 / (ty - b + 15)
-            x1 = round(cx - 24 + (tx - cx + 24) * fraction)
-            x2 = round(cx + 14 + (tx - cx - 14) * fraction)
-            if x1 + 4 < x2 - 4 and x < x1 < x2 < r:
-                draw.rectangle((x1 + 4, b - 4, x2 - 4, b), fill="white")
         font, wrapped, (left, upper, right, lower) = box.lettering
         draw.multiline_text(
             (cx - (left + right) / 2, (y + b - upper - lower) / 2),
@@ -231,9 +242,62 @@ def compose(data, boxes):
             align="center",
             spacing=5,
         )
+    return layer
+
+
+def compose(data, boxes):
+    if not boxes:
+        return data
+    with Image.open(BytesIO(data)) as source:
+        image = source.convert("RGB")
+    layer = overlay(boxes)
     if image.size != layer.size:
         layer = layer.resize(image.size, Image.Resampling.LANCZOS)
     image.paste(layer, mask=layer)
     output = BytesIO()
     image.save(output, "PNG")
     return output.getvalue()
+
+
+def edited_boxes(row, raw):
+    lines = [Line(*line) for line in json.loads(row["directions"])]
+    lines.sort(key=lambda line: bool(line.who))
+    if raw is None:
+        boxes = layout(lines)
+        targets = iter(json.loads(row["targets"]))
+        for box in boxes:
+            if box.target:
+                box.target = tuple(next(targets))
+        if row["positions"]:
+            for box, pos in zip(boxes, json.loads(row["positions"]), strict=True):
+                position(box, pos)
+        return boxes
+
+    items = json.loads(raw)
+    if not isinstance(items, list) or len(items) != len(lines):
+        raise ValueError("Invalid lettering count.")
+
+    def point(value):
+        if (
+            not isinstance(value, list)
+            or len(value) != 2
+            or any(type(v) is not int or not 0 <= v < 1024 for v in value)
+        ):
+            raise ValueError("Invalid coordinates.")
+        return tuple(value)
+
+    updated = []
+    for line, item in zip(lines, items, strict=True):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("text"), str)
+            or not item["text"].strip()
+        ):
+            raise ValueError("Enter text for every caption and bubble.")
+        updated.append(Line(line.who, line.kind, item["text"]))
+    boxes = layout(updated)
+    for box, item in zip(boxes, items, strict=True):
+        position(box, point(item.get("pos")))
+        if box.target:
+            box.target = point(item.get("target"))
+    return boxes

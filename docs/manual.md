@@ -40,7 +40,15 @@ Use straight or curly double quotes. For multiword speakers use their exact save
 
 The scene fills the frame behind the lettering. Only the overlays cover parts of the photograph. After generation CharacterStudio draws black text in yellow caption boxes starting at the top left. White speech bubbles have a pointed tail. White thought clouds have a trail of shrinking circles. The lettering wraps and shrinks to fit. Shorten long entries if the app asks before generation. Use characters available in Arial Bold on macOS.
 
-Bubble placement assumes speakers appear left to right in order of first speech or thought. The generator may position faces elsewhere. In the gallery choose **Redirect a bubble**, select the numbered speaker and click their mouth or head below the bubble. This saves the corrected PNG immediately, entirely on your Mac. Repeat to adjust. Download again to update an exported copy. Older gallery images remain unchanged.
+## Edit lettering in the gallery
+
+1. Choose **Edit Text & Bubbles** underneath the gallery image. The editor opens a larger view. The button appears when the clean original is available. Earlier caption-only images may lack one.
+2. Drag the caption or bubble by its body. Its text moves with it. The pointer stays anchored, even when the bubble moves below the character. Move the body away from the green dot to reveal the pointer. If items overlap, choose one from **Selected item**.
+3. Drag the green dot separately to point at a mouth or head. Initial placement is an estimate. Check each pointer before saving.
+4. Double-click a bubble or caption and edit the **Text** field. The lettering wraps as you type. Shorten the text if it does not fit.
+5. Choose **Save Changes** to replace the gallery PNG or **Cancel** to discard the edits. Green guides appear only in the editor. Download the PNG again for a revised copy.
+
+Editing works locally without an API key or generation charges. You can reopen the editor after saving. The clean photograph and original generation prompt remain unchanged. Reusing the prompt uses its original wording. Deleting an image deletes its clean copy too.
 
 ## Costs and privacy
 

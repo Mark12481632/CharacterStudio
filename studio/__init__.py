@@ -1,8 +1,10 @@
+import base64
 import json
 import os
 import re
 import sqlite3
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
@@ -43,6 +45,12 @@ def create_app(directory=None):
             )
             db.commit()
 
+        if "positions" not in {
+            r["name"] for r in db.execute("PRAGMA table_info(originals)")
+        }:
+            db.execute("ALTER TABLE originals ADD COLUMN positions TEXT")
+            db.commit()
+
     @app.before_request
     def guard():
         if request.method == "POST" and request.headers.get("X-Studio") != "1":
@@ -81,15 +89,7 @@ def create_app(directory=None):
             cast=cast,
             presets=images.PRESETS,
             shots=shots,
-            labels={
-                row["id"]: [
-                    lettering.Line(*line).label
-                    for line in json.loads(row["directions"])
-                    if line[0]
-                ]
-                for row in shots
-                if row["directions"]
-            },
+            editor=True,
             page=page,
             ready=bool(os.getenv("OPENAI_API_KEY")),
         )
@@ -148,38 +148,80 @@ def create_app(directory=None):
             ),
         }
 
-    @app.post("/gallery/<int:ident>/aim")
-    def aim(ident):
+    @app.get("/gallery/<int:ident>/original")
+    def original(ident):
+        with closing(connect()) as db:
+            row = db.execute(
+                "SELECT photo FROM originals WHERE id=?", (ident,)
+            ).fetchone()
+        if not row:
+            abort(404)
+        return Response(row[0], mimetype="image/png")
+
+    @app.post("/gallery/<int:ident>/<action>")
+    def edit(ident, action):
+        if action not in ("preview", "save", "aim"):
+            abort(404)
+        saving = action != "preview"
         with closing(connect()) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT * FROM originals WHERE id=?", (ident,)).fetchone()
+            if saving:
+                db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT directions,targets,positions FROM originals WHERE id=?",
+                (ident,),
+            ).fetchone()
             if row is None:
                 abort(404)
-            boxes = lettering.layout(
-                [lettering.Line(*line) for line in json.loads(row["directions"])]
-            )
-            bubbles = [b for b in boxes if b.target]
-            targets = json.loads(row["targets"])
-            index = request.form.get("index", type=int)
-            x = request.form.get("x", type=int)
-            y = request.form.get("y", type=int)
-            if (
-                index is None
-                or not 0 <= index < len(bubbles)
-                or x is None
-                or not 0 <= x < 1024
-                or y is None
-                or not bubbles[index].rect[3] < y < 1024
-            ):
-                raise ValueError("Choose a point below the bubble inside the image.")
-            targets[index] = (x, y)
-            for box, target in zip(bubbles, targets, strict=True):
-                box.target = target
-            data = lettering.compose(row["photo"], boxes)
-            db.execute("UPDATE gallery SET photo=? WHERE id=?", (data, ident))
+            boxes = lettering.edited_boxes(row, request.form.get("items"))
+            if action == "aim":
+                bubbles = [box for box in boxes if box.target]
+                index = request.form.get("index", type=int)
+                x = request.form.get("x", type=int)
+                y = request.form.get("y", type=int)
+                if (
+                    index is None
+                    or not 0 <= index < len(bubbles)
+                    or x is None
+                    or not 0 <= x < 1024
+                    or y is None
+                    or not 0 < y < 1024
+                ):
+                    raise ValueError("Choose a point inside the image.")
+                bubbles[index].target = (x, y)
+            if not saving:
+                buf = BytesIO()
+                lettering.overlay(boxes).save(buf, "PNG", compress_level=1)
+                return {
+                    "layer": base64.b64encode(buf.getvalue()).decode(),
+                    "items": [
+                        dict(
+                            label=b.line.label.capitalize()
+                            if not b.target
+                            else b.line.label,
+                            rect=b.rect,
+                            target=b.target,
+                            text=b.line.text,
+                        )
+                        for b in boxes
+                    ],
+                }
+            if action == "save" and "items" not in request.form:
+                raise ValueError("Missing lettering.")
+            source = db.execute(
+                "SELECT photo FROM originals WHERE id=?", (ident,)
+            ).fetchone()[0]
             db.execute(
-                "UPDATE originals SET targets=? WHERE id=?",
-                (json.dumps(targets), ident),
+                "UPDATE gallery SET photo=? WHERE id=?",
+                (lettering.compose(source, boxes), ident),
+            )
+            db.execute(
+                "UPDATE originals SET directions=?,targets=?,positions=? WHERE id=?",
+                (
+                    json.dumps([(b.line.who, b.line.kind, b.line.text) for b in boxes]),
+                    json.dumps([b.target for b in boxes if b.target]),
+                    json.dumps([b.rect[:2] for b in boxes]),
+                    ident,
+                ),
             )
         return {}
 
@@ -220,9 +262,9 @@ def create_app(directory=None):
                     ),
                 )
                 targets = [box.target for box in boxes if box.target]
-                if targets:
+                if boxes:
                     db.execute(
-                        "INSERT INTO originals VALUES (?,?,?,?)",
+                        "INSERT INTO originals(id,photo,directions,targets) VALUES (?,?,?,?)",
                         (
                             saved.lastrowid,
                             data,

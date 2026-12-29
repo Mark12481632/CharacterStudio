@@ -68,30 +68,6 @@ test('rejection and timeout both restore controls without automatic retries', as
   assert.equal(s.tick, null);
 });
 
-test('redirecting a bubble maps a scaled gallery click to PNG coordinates', async () => {
-  const img = {parentElement:{href:'/gallery/4'}, classList:{toggle(){}},
-    getBoundingClientRect:() => ({left:20,top:10,width:256,height:256})};
-  const select = {value:'0',dataset:{url:'/gallery/4/aim'},
-    closest:() => ({querySelector:() => img})};
-  const requests = [];
-  vm.runInNewContext(script, {
-    document:{forms:[],querySelector:() => ({}),
-      querySelectorAll:key => key === '.aim' ? [select] : []},
-    sessionStorage:{getItem(){},setItem(){}},
-    setTimeout(){},FormData:Map,
-    fetch:async (url,{body}) => {
-      requests.push([url, Object.fromEntries(body)]);
-      return {ok:true,json:async () => ({})};
-    }
-  });
-  let intercepted = false;
-  await img.parentElement.onclick({clientX:84,clientY:170,preventDefault(){intercepted=true;}});
-  assert.equal(intercepted,true);
-  assert.deepEqual(requests,[['/gallery/4/aim',{index:'0',x:256,y:640}]]);
-  assert.match(img.src,/^\/gallery\/4\?aim=/);
-  assert.equal(select.value,'');
-});
-
 test('a stale server cannot receive marked dialogue for generation', async () => {
   const s = setup(true);
   s.prompt.value = 'Petra says: "Hello!"';
@@ -115,4 +91,43 @@ test('reuse restores the preview prompt and moderation at High without generatin
   assert.equal(fields['#prompt'].value,'My scene');
   assert.equal(fields['#mode'].value,'low');
   assert.equal(storage.get('studio-quality'),'high');
+});
+
+test('editor drags the body separately from the anchor, then cancels without saving', async () => {
+  const button = {dataset:{path:'/gallery/7'}};
+  const calls = [];
+  const drawing = new Proxy({}, {get:() => () => {}});
+  const canvas = {getContext:()=>drawing,setPointerCapture(){},
+    getBoundingClientRect:()=>({left:20,top:10,width:512,height:512})};
+  const controls = {canvas,'#part':{replaceChildren(){}},'#words':{},'#save-edit':{},'#cancel-edit':{},'#edit-status':{}};
+  const dialog = {querySelector:key=>controls[key],showModal(){},close(){this.onclose();}};
+  const context = {
+    document:{querySelector:()=>dialog,querySelectorAll:()=>[button]},
+    Image:class {async decode(){}}, Option:class {}, Blob, atob, FormData:Map,
+    createImageBitmap:async()=>({close(){}}),
+    post: async (path,fields) => {
+      assert.equal(path,'/gallery/7/preview');
+      const item = fields.has('items') ? JSON.parse(fields.get('items'))[0] :
+        {pos:[100,100],target:[300,500],text:'Test'};
+      calls.push(item);
+      const [x,y] = item.pos;
+      return {layer:'',items:[{...item,rect:[x,y,x+200,y+80]}]};
+    }
+  };
+  vm.runInNewContext(fs.readFileSync('studio/static/editor.js','utf8'),context);
+  await button.onclick();
+  const point=(x,y)=>({clientX:20+x/2,clientY:10+y/2,isPrimary:true,pointerId:1});
+  canvas.onpointerdown(point(150,120));
+  canvas.onpointermove(point(200,760));
+  canvas.onlostpointercapture();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls[1].pos,[150,740]);
+  assert.deepEqual(calls[1].target,[300,500]);
+  canvas.onpointerdown(point(300,500));
+  canvas.onpointermove(point(420,250));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls[2].pos,[150,740]);
+  assert.deepEqual(calls[2].target,[420,250]);
+  controls['#cancel-edit'].onclick();
+  assert.equal(calls.length,3);
 });

@@ -60,13 +60,8 @@ Mark thinks: "What now?"</pre></details>
 <button type="button" class="reuse" data-mode="{{shot.mode}}">Reuse prompt at High</button>
 {% endif %}
 <p>{{shot.names or 'No references'}}</p>
-{% if labels.get(shot.id) %}
-<label>Redirect a bubble
-<select class="aim" data-url="/gallery/{{shot.id}}/aim">
-<option value="">Choose a bubble…</option>
-{% for label in labels[shot.id] %}<option value="{{loop.index0}}">{{loop.index}} · {{label}}</option>{% endfor %}
-</select></label>
-<p>Choose a bubble, then click the mouth or head in the photo to save its new target.</p>
+{% if editor and shot.directions %}
+<button type="button" class="edit" data-path="/gallery/{{shot.id}}">Edit Text &amp; Bubbles</button>
 {% endif %}
 <form class="row delete-image" method="post" action="/gallery/{{shot.id}}/delete"
       data-page="{{ page - 1 if page > 1 and shots|length == 1 else page }}">
@@ -78,4 +73,18 @@ Mark thinks: "What now?"</pre></details>
 <nav>{% if page>1 %}<a href="/?page={{page-1}}#gallery">← Newer</a>{% endif %}
 {% if shots|length>12 %}<a href="/?page={{page+1}}#gallery">Older →</a>{% endif %}</nav>
 </main><output role="status"></output>
+<dialog id="editor" aria-labelledby="editor-title">
+<div class="workbench">
+<canvas width="1024" height="1024" aria-label="Drag text and bubbles on the photograph"></canvas>
+<aside>
+<h2 id="editor-title">Edit Text &amp; Bubbles</h2>
+<p>Drag a bubble or caption to move it. Drag the green dot to aim the pointer. Double-click to edit text.</p>
+<label>Selected item<select id="part"></select></label>
+<label>Text<textarea id="words" maxlength="1500"></textarea></label>
+<p id="edit-status" role="status"></p>
+<div class="row"><button id="cancel-edit">Cancel</button><button class="primary" id="save-edit">Save Changes</button></div>
+</aside>
+</div>
+</dialog>
+<script defer src="/static/editor.js"></script>
 </body></html>

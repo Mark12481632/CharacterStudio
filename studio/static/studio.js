@@ -102,33 +102,6 @@ for (const form of document.forms) form.onsubmit = async event => {
   }
 };
 
-document.querySelectorAll('.aim').forEach(select => {
-  const img = select.closest('article').querySelector('img');
-  select.onchange = () => img.classList.toggle('aiming', select.value !== '');
-  img.parentElement.onclick = async event => {
-    if (!select.value) return;
-    event.preventDefault();
-    if (select.disabled) return;
-    const bounds = img.getBoundingClientRect();
-    const data = new FormData();
-    data.set('index', select.value);
-    data.set('x', Math.floor(1024 * (event.clientX - bounds.left) / bounds.width));
-    data.set('y', Math.floor(1024 * (event.clientY - bounds.top) / bounds.height));
-    select.disabled = true;
-    try {
-      await post(select.dataset.url, data);
-      img.src = img.parentElement.href + '?aim=' + Date.now();
-      select.value = '';
-      select.onchange();
-      notice.textContent = '';
-    } catch (error) {
-      notice.textContent = error.message;
-    } finally {
-      select.disabled = false;
-    }
-  };
-});
-
 document.querySelectorAll('.reuse').forEach(button => button.onclick = () => {
   const saved = button.closest('article').querySelector('.saved-prompt').textContent;
   if (promptBox.value && promptBox.value !== saved && !confirm('Replace the current draft?')) return;

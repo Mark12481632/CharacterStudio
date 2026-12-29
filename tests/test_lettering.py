@@ -93,7 +93,7 @@ def test_local_composition_and_aim(tmp_path, monkeypatch):
     assert list(refs) == ["Petra", "Mark"]
     assert "A café" in scene and "Petra" in scene and "Mark" in scene
     assert all(t not in scene for t in ["Morgen", "tect", "Sue", "Where"])
-    assert b"Redirect a bubble" in client.get("/").data
+    assert b"Edit Text &amp; Bubbles" in client.get("/").data
     first = client.get("/gallery/1").data
     assert first != data
     assert post("/gallery/1/aim", index=0, x=60, y=0).status_code == 400

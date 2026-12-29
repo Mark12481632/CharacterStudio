@@ -41,6 +41,16 @@ nav{padding-bottom:70px}
 #rejection{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;color:#862f1d;background:#fff2ec;padding:16px;border-radius:10px;margin:14px 0}
 summary{cursor:pointer;color:#19574a;font-weight:600}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.aim{display:block;margin-top:6px}
-.aiming{cursor:crosshair;outline:3px solid #19574a;outline-offset:-3px}
 .quality{margin-bottom:12px;flex-wrap:wrap}
+.edit{width:100%;margin-bottom:14px;color:#19574a;font-weight:600}
+#editor{background:#fff;color:inherit;max-width:96vw;max-height:95dvh;border:0;border-radius:16px;padding:0}
+#editor::backdrop{background:#0e2222bf}
+.workbench{display:flex;align-items:center}
+#editor canvas{display:block;width:min(90dvh,calc(95vw - 320px),1024px);height:auto;touch-action:none;cursor:grab;background:#edf0ec}
+#editor canvas:active{cursor:grabbing}
+#editor aside{padding:22px;width:320px}
+#editor h2{margin:0;font-size:27px}
+#part{display:block;width:100%;margin:6px 0 16px}
+#words{min-height:115px;font:16px/1.4 system-ui}
+#edit-status{color:#922f17;overflow-wrap:anywhere}
+@media(max-width:780px){.workbench{flex-direction:column}#editor canvas,#editor aside{width:min(94vw,65dvh)}#editor aside{padding:15px}}

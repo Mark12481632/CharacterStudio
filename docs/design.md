@@ -17,7 +17,9 @@ The provider extracts selected fields from [OpenAI rejection responses](https://
 
 Both attachment preview and generation parse the marked dialogue with studio/lettering.py. Names in the scene and speaker labels determine reference order. The provider receives face positions and a request for continuous edge-to-edge scenery independent of lettering size, with no quoted lettering or visible placeholder glyphs. Pillow checks fit before a paid call and composites the shapes and text after it. Images without directives pass through unchanged. Default positions are layout estimates without face recognition.
 
-For new images with bubbles, the originals table stores the unlettered PNG, directions and target coordinates alongside the final gallery record. This increases storage. Foreign keys cascade deletion. POST /gallery/:id/aim updates one target in 1024-square coordinates and redraws from the clean original in one transaction. Existing databases gain the table at startup. Test with a temporary database and mock provider, including redirection and deletion.
+New lettered images keep their clean PNG, directions, positions and targets in originals. Startup adds a nullable positions column to existing databases. Null positions use the original layout. Items are ordered by captions first, then bubbles in prompt order. An image without a clean original has no editing controls. Gallery deletion cascades to originals.
+
+The editor loads GET /gallery/:id/original and requests transparent Pillow layers from POST /gallery/:id/preview. Preview never writes. The canvas maps drag coordinates to a 1024-square workspace. Body drags change only the rectangle and handle drags change only the target. The renderer attaches the pointer on the side facing its target. Editor guides stay on the canvas. POST /gallery/:id/save validates the items, composites onto the original and commits the PNG and updated lettering together. The original generation prompt stays in gallery. The older /aim endpoint remains available for pointer updates. No editor route calls the image provider.
 
 ## Storage and trust
 
@@ -33,6 +35,7 @@ From the repository root activate the environment with `source .venv/bin/activat
 ruff check .
 ruff format --check .
 node --check studio/static/studio.js
+node --check studio/static/editor.js
 node --test tests/studio.test.js
 python -m pytest -q
 ```
