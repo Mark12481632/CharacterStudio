@@ -27,6 +27,12 @@ The gallery table holds one image record. The albums table reserves ID 1 for Gal
 
 An immediate transaction spans every batch. A move inserts the destination membership before removing the source. An image deletion removes its gallery record and cascades to originals only after the last membership disappears. A stale confirmation rolls back the whole operation. Deleting a subgallery first assigns exclusive members to Gallery, then cascades that album's membership removals. Editing and downloading use the same image ID across galleries.
 
+## PDF library
+
+The pdf_routes blueprint provides /pdfs, /pdfs/new?album=ID, /pdfs/ID/edit and inline or attachment delivery at /pdfs/ID. Generation and deletion are protected POSTs. The framework-independent pdfs module renders saved PNGs with ReportLab, one per portrait A4 page inside a 15 mm inset. Tests inspect the resulting image order and margins with pypdf.
+
+The documents table stores independent PDF bytes and an optional album link. Removing the album sets the link to NULL. Existing document pages may follow a source moved out of the album. New selections come from the source album, or all galleries if it was deleted. The document_pages table stores one-based page order. A permanently deleted image sets the matching references to NULL without removing the pages. This locks the document. An immediate transaction checks the complete existing sequence before replacing any pages, including when a stale tab submits a shorter list. PDF deletion cascades only to document_pages. Stored files increase database and backup size.
+
 ## Storage and trust
 
 The application creates instance/studio.sqlite on first launch. Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Startup adds the quality column to older galleries with a High default. High maps to max at 1024 × 1024 and Low to low at 816 × 816 on both endpoints. Pillow scales the lettering layer to the returned image size. Bubble targets remain in 1024-square coordinates. Back up before schema changes.
@@ -43,6 +49,7 @@ ruff format --check .
 node --check studio/static/studio.js
 node --check studio/static/editor.js
 node --check studio/static/galleries.js
+node --check studio/static/pdfs.js
 node --test tests/studio.test.js
 python -m pytest -q
 ```

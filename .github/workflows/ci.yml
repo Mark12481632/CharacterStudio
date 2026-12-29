@@ -16,5 +16,6 @@ jobs:
       - run: node --check studio/static/studio.js
       - run: node --check studio/static/editor.js
       - run: node --check studio/static/galleries.js
+      - run: node --check studio/static/pdfs.js
       - run: node --test tests/studio.test.js
       - run: python -m pytest -q

@@ -1,0 +1,18 @@
+{% extends "pdf_base.html" %}
+{% block content %}
+<h1>PDF library</h1>
+<p>To start a new PDF, open a <a href="/galleries">gallery</a> and choose Create PDF.</p>
+{% for doc in documents %}
+<section class="pdf-card" id="pdf-{{doc.id}}">
+<h2>{{doc.title}}</h2>
+<small>{{doc.name or 'Gallery deleted'}} · {{doc.total}} page{{'s' if doc.total != 1}} · {{doc.generated}} UTC</small>
+{% if doc.missing %}<p class="warning">Read-only. One or more source images were permanently deleted. This PDF cannot be edited or regenerated.</p>{% endif %}
+<div class="bar">
+<a href="/pdfs/{{doc.id}}" target="_blank" rel="noopener">View PDF</a>
+<a href="/pdfs/{{doc.id}}?download=1">Download</a>
+{% if not doc.missing %}<a href="/pdfs/{{doc.id}}/edit">Edit &amp; regenerate</a>{% endif %}
+<button class="danger delete-pdf" data-path="/pdfs/{{doc.id}}/delete">Delete PDF</button>
+</div>
+</section>
+{% else %}<p>Your generated PDFs will appear here.</p>{% endfor %}
+{% endblock %}

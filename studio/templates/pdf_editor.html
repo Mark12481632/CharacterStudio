@@ -1,0 +1,26 @@
+{% extends "pdf_base.html" %}
+{% block content %}
+<h1>{{'Edit PDF' if ident else 'Create PDF'}}</h1>
+<form id="pdf-plan" action="/pdfs/{{(ident|string ~ '/') if ident else ''}}generate" method="post">
+<input type="hidden" name="album" value="{{album or ''}}">
+<label>PDF name<input name="title" value="{{title}}" required maxlength="100" placeholder="e.g. Winter scenes"></label>
+<p>One image per A4 page, centred with at least 15 mm margins. {% if ident %}Regenerating replaces this PDF using the latest saved images.{% endif %}</p>
+<div class="pdf-layout">
+<section><h2>{{name}}</h2>
+<p>Click an image to add it. Select again to remove it.</p>
+<div class="pdf-pool">
+{% for image in available %}
+<button type="button" class="pdf-source" data-id="{{image}}" aria-pressed="{{'true' if image in order else 'false'}}" aria-label="Image {{image}}"><img loading="lazy" src="/gallery/{{image}}" alt="Image {{image}}"><span></span></button>
+{% else %}<p>This gallery has no images.</p>{% endfor %}
+</div></section>
+<section><h2>Page order <small id="page-count" aria-live="polite"></small></h2>
+<p>Drag pages or use the arrows to reorder.</p>
+<ol id="pdf-pages" data-order="{{order|join(',')}}"></ol>
+</section>
+</div>
+<div class="bar pdf-actions">
+<a href="{{'/pdfs' if ident else '/?album=' ~ album ~ '#gallery'}}">Cancel</a>
+<button class="primary" id="generate-pdf" disabled>{{'Regenerate PDF' if ident else 'Generate PDF'}}</button>
+</div>
+</form>
+{% endblock %}

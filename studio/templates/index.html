@@ -9,7 +9,7 @@
 <script defer src="/static/galleries.js"></script>
 </head>
 <body>
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a></div></header>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a></div></header>
 <main class="wrap">
 <div class="row"><h1>New scene</h1><small>Sunburst</small></div>
 <div class="layout">
@@ -58,6 +58,8 @@ Mark thinks: "What now?"</pre></details>
 <select id="switch-album" aria-label="Switch gallery">
 {% for album in albums %}<option value="{{album.id}}" {% if album.id==current.id %}selected{% endif %}>{{album.name}} ({{album.total}})</option>{% endfor %}
 </select>
+<a id="create-pdf" href="/pdfs/new?album={{current.id}}">Create PDF</a>
+<a href="/pdfs">PDF library</a>
 <a href="/galleries">Manage galleries</a>
 </div>
 <p id="feedback" role="status"></p>

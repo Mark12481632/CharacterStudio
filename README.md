@@ -1,6 +1,6 @@
 # CharacterStudio
 
-A single-user Python web app for creating photographs from named character references. Store up to ten portraits, write a scene, verify the automatically selected cast and save the result as a PNG. Organise shared images in named galleries and edit lettering locally. The app runs on your Mac. Image generation uses the paid OpenAI Image API.
+A single-user Python web app for creating photographs from named character references. Store up to ten portraits, write a scene, verify the automatically selected cast and save the result as a PNG. Organise shared images in named galleries and edit lettering locally. Arrange gallery images into A4 PDFs and keep them in the local PDF library. The app runs on your Mac. Image generation uses the paid OpenAI Image API.
 
 ## Quick start on macOS
 

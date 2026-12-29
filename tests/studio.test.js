@@ -160,3 +160,15 @@ test('bulk removal warns only about last references and Cancel sends nothing', a
   assert.deepEqual(requests[0].getAll('permanent'),['5']);
   assert.equal(requests[0].get('action'),'delete');
 });
+
+test('PDF pages move in both directions without dropping a source', () => {
+  const context = {document:{
+    querySelectorAll:()=>[], querySelector:key=>key === '#pdf-error' ? {textContent:''} : null
+  }};
+  vm.runInNewContext(fs.readFileSync('studio/static/pdfs.js','utf8'),context);
+  const order = ['8','3','5'];
+  context.reorder(order,0,2);
+  assert.deepEqual(order,['3','5','8']);
+  context.reorder(order,2,0);
+  assert.deepEqual(order,['8','3','5']);
+});

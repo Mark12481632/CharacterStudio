@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF library · CharacterStudio</title>
+<link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/pdfs.js"></script>
+</head>
+<body>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/#gallery">Gallery</a><a href="/pdfs">PDF library</a></div></header>
+<main class="wrap manager">
+{% block content %}{% endblock %}
+<p role="alert" id="pdf-error" class="warning">{{warning|default('')}}</p>
+</main></body></html>

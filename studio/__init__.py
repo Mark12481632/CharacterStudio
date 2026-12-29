@@ -10,7 +10,7 @@ from threading import Lock
 
 from flask import Flask, Response, abort, render_template, request
 
-from . import galleries, images, lettering
+from . import galleries, images, lettering, pdf_routes, pdfs
 
 
 def create_app(directory=None):
@@ -52,6 +52,9 @@ def create_app(directory=None):
             db.commit()
 
         galleries.initialise(db)
+        pdfs.initialise(db)
+
+    app.register_blueprint(pdf_routes.routes(connect))
 
     @app.before_request
     def guard():

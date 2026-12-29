@@ -5,7 +5,7 @@ function removalMessage(selected) {
   let message = 'Remove ' + selected.length + ' selected from this gallery?';
   if (last.length) {
     message += '\n\nThis permanently deletes ' + last.length +
-      ' image(s), including their saved prompts and originals. This cannot be undone.';
+      ' image(s), including their saved prompts and originals. Existing PDFs containing them will become read-only. This cannot be undone.';
   } else {
     message += ' They will remain in their other galleries.';
   }
@@ -26,6 +26,13 @@ function setupGalleries() {
     const all = document.querySelector('#select-page');
     const refresh = () => {
       const count = picked().length;
+      const create = document.querySelector('#create-pdf');
+      if (create) {
+        const url = new URL(create.href);
+        url.searchParams.delete('image');
+        picked().forEach(box => url.searchParams.append('image',box.value));
+        create.href = url.href;
+      }
       all.checked = count === boxes.length;
       all.indeterminate = count > 0 && !all.checked;
       document.querySelector('#selected-total').textContent = count + ' selected';

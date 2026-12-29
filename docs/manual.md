@@ -73,6 +73,18 @@ Use the gallery selector to switch between named galleries and see counts. Selec
 
 Organising images uses no API credit. Character reference photos, downloads and backups are unaffected.
 
+### Create a PDF
+
+1. Open a gallery and choose **Create PDF** beside the gallery selector. Any images already ticked on that page are preselected. The PDF editor includes every image in the gallery, even those on other pages.
+2. Enter a name. Click thumbnails to append pages in order. A number marks each selected image. Click again to remove it.
+3. Drag pages into position in **Page order** or use the up and down arrows. Use × to remove a page without deleting the photograph.
+4. Choose **Generate PDF**. Each portrait A4 page contains one centred image with its saved lettering. Images retain their proportions and have at least 15 mm of white space on each side.
+5. In **PDF library**, choose **View PDF** to open a new tab, **Download** for a local file or **Delete PDF** to remove the stored document. Deleting a PDF leaves gallery images intact.
+
+**Edit & regenerate** lets you rename, insert, remove and reorder pages. Regeneration replaces the stored file with the latest versions of the selected images. Download the previous version first to keep it. Cancel leaves the PDF unchanged. No OpenAI requests are made.
+
+Deleting a gallery preserves its PDFs. You can then select from all remaining galleries when editing them. Moving an image between galleries keeps its existing PDF links. Permanently deleting an image from its final gallery makes every PDF still referencing it read-only, even if you wanted to remove that page. The saved PDF still contains the deleted image. You can view, download or delete the PDF. Delete it separately if you no longer want that copy.
+
 ### Backups
 
 Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup. Monitor disk space.
