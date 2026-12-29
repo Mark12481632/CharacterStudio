@@ -11,6 +11,9 @@ if (!rejection) {
   rejection.setAttribute('role', 'alert');
   scene.querySelector('button').before(rejection);
 }
+const quality = document.querySelector('#quality');
+if (quality && sessionStorage.getItem('studio-quality') === 'low') quality.value = 'low';
+if (quality) quality.onchange = () => sessionStorage.setItem('studio-quality', quality.value);
 const draft = 'studio-draft';
 promptBox.value = sessionStorage.getItem(draft) || '';
 
@@ -50,7 +53,7 @@ for (const form of document.forms) form.onsubmit = async event => {
   const galleryPage = form.dataset.page;
   if (galleryPage && !confirm('Permanently delete this gallery image and its saved prompt? This cannot be undone.')) return;
   const data = new FormData(form);
-  const controls = document.querySelectorAll('form :enabled, button.insert');
+  const controls = document.querySelectorAll('form :enabled, button.insert, button.reuse');
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 330000);
   const start = Date.now();
@@ -124,4 +127,16 @@ document.querySelectorAll('.aim').forEach(select => {
       select.disabled = false;
     }
   };
+});
+
+document.querySelectorAll('.reuse').forEach(button => button.onclick = () => {
+  const saved = button.closest('article').querySelector('.saved-prompt').textContent;
+  if (promptBox.value && promptBox.value !== saved && !confirm('Replace the current draft?')) return;
+  promptBox.value = saved;
+  document.querySelector('#mode').value = button.dataset.mode;
+  quality.value = 'high';
+  quality.onchange();
+  preview();
+  promptBox.focus();
+  scene.scrollIntoView({block:'start'});
 });

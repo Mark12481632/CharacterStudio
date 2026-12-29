@@ -10,6 +10,9 @@ from PIL import Image, ImageOps
 MODEL = "gpt-image-2.6-sunburst"
 
 
+PRESETS = {"high": ("max", "1024x1024"), "low": ("low", "816x816")}
+
+
 def normalize(stream):
     try:
         with Image.open(stream, formats=["JPEG", "PNG", "WEBP"]) as im:
@@ -45,7 +48,8 @@ def match(prompt, names):
     )
 
 
-def render(key, prompt, mode, refs):
+def render(key, prompt, mode, refs, *, quality="high"):
+    detail, size = PRESETS[quality]
     if not key:
         raise ValueError("Set OPENAI_API_KEY and restart CharacterStudio.")
     mapping = " ".join(f"Reference {i}: {name}." for i, name in enumerate(refs, 1))
@@ -55,8 +59,8 @@ def render(key, prompt, mode, refs):
     )
     body = {
         "model": MODEL,
-        "quality": "max",
-        "size": "1024x1024",
+        "quality": detail,
+        "size": size,
         "moderation": mode,
         "prompt": instruction + mapping + "\nScene: " + prompt,
         "output_format": "png",

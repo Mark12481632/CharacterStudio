@@ -43,3 +43,4 @@ summary{cursor:pointer;color:#19574a;font-weight:600}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .aim{display:block;margin-top:6px}
 .aiming{cursor:crosshair;outline:3px solid #19574a;outline-offset:-3px}
+.quality{margin-bottom:12px;flex-wrap:wrap}

@@ -1,4 +1,5 @@
 import base64
+import sqlite3
 from io import BytesIO
 from unittest.mock import Mock
 
@@ -169,3 +170,54 @@ def test_rejection_without_message():
     response.json.reset_mock()
     assert "API key" in images.rejection_message(response, "test-only")
     response.json.assert_not_called()
+
+
+@pytest.mark.parametrize("ref", [False, True])
+@pytest.mark.parametrize(
+    "quality,detail,side", [("high", "max", 1024), ("low", "low", 816)]
+)
+def test_presets(client, monkeypatch, ref, quality, detail, side):
+    if ref:
+        add(client, "Mara")
+    png = BytesIO()
+    Image.new("RGB", (side, side), "blue").save(png, "PNG")
+    result = Mock(status_code=200)
+    result.json.return_value = {
+        "data": [{"b64_json": base64.b64encode(png.getvalue()).decode()}]
+    }
+    post = Mock(return_value=result)
+    monkeypatch.setattr(images.requests, "post", post)
+    response = send(
+        client, "/generate", prompt='Mara says: "Hello!"', mode="auto", quality=quality
+    )
+    assert response.status_code == 200
+    body = post.call_args.kwargs["json"]
+    assert body["quality"] == detail and body["size"] == f"{side}x{side}"
+    assert body["moderation"] == "auto" and ("images" in body) == ref
+    assert send(client, "/gallery/1/aim", index=0, x=500, y=600).status_code == 200
+    assert Image.open(BytesIO(client.get("/gallery/1").data)).size == (side, side)
+    page = client.get("/").data
+    assert (b"Reuse prompt at High" in page) == (quality == "low")
+    assert f"{quality.capitalize()} quality".encode() in page
+
+
+def test_invalid_quality(client, monkeypatch):
+    post = Mock()
+    monkeypatch.setattr(images.requests, "post", post)
+    assert send(client, "/generate", prompt="test", quality="bad").status_code == 400
+    post.assert_not_called()
+
+
+def test_existing_gallery_upgrade(tmp_path):
+    db = sqlite3.connect(tmp_path / "studio.sqlite")
+    db.execute(
+        "CREATE TABLE gallery(id INTEGER PRIMARY KEY,prompt TEXT,mode TEXT,names TEXT,created TEXT,photo BLOB)"
+    )
+    original = photo().read()
+    db.execute("INSERT INTO gallery VALUES(1,'Lake','auto','','',?)", (original,))
+    db.commit()
+    db.close()
+    for _ in range(2):
+        client = create_app(tmp_path).test_client()
+        assert b"High quality" in client.get("/").data
+        assert client.get("/gallery/1").data == original

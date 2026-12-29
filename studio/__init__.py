@@ -35,6 +35,14 @@ def create_app(directory=None):
         CREATE TABLE IF NOT EXISTS originals(id INTEGER PRIMARY KEY REFERENCES gallery(id) ON DELETE CASCADE, photo BLOB, directions TEXT, targets TEXT);
         """)
 
+        if "quality" not in {
+            row["name"] for row in db.execute("PRAGMA table_info(gallery)")
+        }:
+            db.execute(
+                "ALTER TABLE gallery ADD COLUMN quality TEXT NOT NULL DEFAULT 'high'"
+            )
+            db.commit()
+
     @app.before_request
     def guard():
         if request.method == "POST" and request.headers.get("X-Studio") != "1":
@@ -65,12 +73,13 @@ def create_app(directory=None):
         with closing(connect()) as db:
             cast = db.execute("SELECT id,name FROM characters ORDER BY id").fetchall()
             shots = db.execute(
-                "SELECT gallery.id,prompt,mode,names,created,directions FROM gallery LEFT JOIN originals USING(id) ORDER BY id DESC LIMIT 13 OFFSET ?",
+                "SELECT gallery.id,prompt,mode,quality,names,created,directions FROM gallery LEFT JOIN originals USING(id) ORDER BY id DESC LIMIT 13 OFFSET ?",
                 ((page - 1) * 12,),
             ).fetchall()
         return render_template(
             "index.html",
             cast=cast,
+            presets=images.PRESETS,
             shots=shots,
             labels={
                 row["id"]: [
@@ -178,6 +187,9 @@ def create_app(directory=None):
     def generate():
         prompt = request.form.get("prompt", "").strip()
         mode = request.form.get("mode", "auto")
+        quality = request.form.get("quality", "high")
+        if quality not in images.PRESETS:
+            raise ValueError("Choose High or Low image quality.")
         if not 1 <= len(prompt) <= 8000 or mode not in ("auto", "low"):
             raise ValueError("Enter 1–8,000 characters and select a moderation level.")
         if not busy.acquire(blocking=False):
@@ -195,10 +207,17 @@ def create_app(directory=None):
                     lettering.instruction(scene, boxes),
                     mode,
                     {n: cast[n] for n in names},
+                    quality=quality,
                 )
                 saved = db.execute(
-                    "INSERT INTO gallery(prompt,mode,names,photo) VALUES(?,?,?,?)",
-                    (prompt, mode, ", ".join(names), lettering.compose(data, boxes)),
+                    "INSERT INTO gallery(prompt,mode,quality,names,photo) VALUES(?,?,?,?,?)",
+                    (
+                        prompt,
+                        mode,
+                        quality,
+                        ", ".join(names),
+                        lettering.compose(data, boxes),
+                    ),
                 )
                 targets = [box.target for box in boxes if box.target]
                 if targets:

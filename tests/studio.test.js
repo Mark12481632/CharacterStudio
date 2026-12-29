@@ -100,3 +100,19 @@ test('a stale server cannot receive marked dialogue for generation', async () =>
   assert.equal(s.posts, 0);
   assert.equal(s.button.disabled, false);
 });
+
+test('reuse restores the preview prompt and moderation at High without generating', () => {
+  const fields = {'#scene':{scrollIntoView(){}}, '#prompt':{focus(){}}, '#mode':{}, '#quality':{}, '#refs':{}, '#rejection':{}};
+  const button = {dataset:{mode:'low'},closest:() => ({querySelector:() => ({textContent:'My scene'})})};
+  const storage = new Map([['studio-quality','low']]);
+  vm.runInNewContext(script, {
+    document:{forms:[],querySelector:key => fields[key],querySelectorAll:key => key === '.reuse' ? [button] : []},
+    sessionStorage:{getItem:key => storage.get(key),setItem:(key,val) => storage.set(key,val)},
+    setTimeout(){}
+  });
+  assert.equal(fields['#quality'].value,'low');
+  button.onclick();
+  assert.equal(fields['#prompt'].value,'My scene');
+  assert.equal(fields['#mode'].value,'low');
+  assert.equal(storage.get('studio-quality'),'high');
+});

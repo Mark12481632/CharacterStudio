@@ -21,6 +21,8 @@ Click a character name to insert it or type it directly. Try “Mara Bell sits b
 
 Check the attachment list. Matching ignores case, uses whole names and prefers the longest match at each position. Repeated mentions attach once. Even negative mentions count. Remove the name entirely to exclude a photo. Use one tab so the library stays unchanged between preview and generation.
 
+Choose **Low** for a quick, lower-cost 816 × 816 preview or **High** for maximum quality at 1024 × 1024. High is the initial default. The tab remembers your selection. On a preview, **Reuse prompt at High** restores the prompt and moderation setting for review. Check the current reference photos before clicking Generate. A new generation costs extra and may change the composition.
+
 Choose **Default (auto)** for standard filtering or **Low (low)** for less restrictive filtering. Both filter content. Click **Generate image** once. OpenAI receives the scene, layout instructions and matching portraits. No matches means a text-only generation. The green banner shows elapsed time. Allow several minutes. After 5 minutes 30 seconds the browser stops waiting and restores the controls. The server may still finish. Check the gallery and usage before retrying. Identity, pose and exact placement can vary. Fewer characters and clear descriptions help.
 
 ## Captions, speech and thoughts
@@ -42,7 +44,7 @@ Bubble placement assumes speakers appear left to right in order of first speech 
 
 ## Costs and privacy
 
-Each click requests one 1024 × 1024 maximum-quality image. Charges depend on actual tokens. For illustration, 5,000 output tokens, 2,000 image input tokens and 100 prompt tokens cost about $0.167 at $30, $8 and $5 per million respectively. This is an example, not a quote for maximum quality. More references and retries can increase cost. Check [pricing](https://developers.openai.com/api/docs/pricing) and [usage](https://platform.openai.com/usage).
+Each generation requests one image at the selected quality. Charges depend on actual tokens. For illustration, 5,000 output tokens, 2,000 image input tokens and 100 prompt tokens cost about $0.167 at $30, $8 and $5 per million respectively. This is an example, not a quote for maximum quality. More references and retries can increase cost. Check [pricing](https://developers.openai.com/api/docs/pricing) and [usage](https://platform.openai.com/usage).
 
 The [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) apply to submitted material. The local database is unencrypted. Protect your Mac account and backups. The current draft is held in browser session storage. Clear site data to remove drafts.
 

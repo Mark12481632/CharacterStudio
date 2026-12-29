@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="#gallery">Gallery ↓</a></div></header>
 <main class="wrap">
-<div class="row"><h1>New scene</h1><small>Sunburst · Max · 1024 × 1024</small></div>
+<div class="row"><h1>New scene</h1><small>Sunburst</small></div>
 <div class="layout">
 <section>
 <h2>Characters <small>{{cast|length}} / 10</small></h2>
@@ -35,6 +35,14 @@
 Petra says: "Hello!"
 Mark thinks: "What now?"</pre></details>
 <p id="refs" aria-live="polite">Mention a character by name to attach their photo.</p>
+{% if presets %}
+<div class="row quality"><label for="quality">Image quality</label>
+<select name="quality" id="quality">
+{% for key, preset in presets.items() %}
+<option value="{{key}}">{{key|capitalize}} · {{preset[1]|replace('x', ' × ')}} · {{'Maximum' if key=='high' else 'Preview'}}</option>
+{% endfor %}
+</select></div>
+{% endif %}
 <div class="row"><label for="mode">Moderation</label><select name="mode" id="mode"><option value="auto">Default (auto)</option><option value="low">Low (low)</option></select></div>
 <p>OpenAI receives the scene description and matched photos. API charges apply.</p>
 {% if not ready %}<p class="warning">Set OPENAI_API_KEY and restart to enable generation.</p>{% endif %}
@@ -47,7 +55,10 @@ Mark thinks: "What now?"</pre></details>
 <div class="gallery">
 {% for shot in shots[:12] %}
 <article><a href="/gallery/{{shot.id}}"><img loading="lazy" src="/gallery/{{shot.id}}" alt="{{shot.prompt}}"></a>
-<div><small>{{shot.created}} UTC · {{shot.mode}}</small><p>{{shot.prompt}}</p>
+<div><small>{{shot.created}} UTC · Moderation {{shot.mode}}{% if presets %}<br>{{shot.quality|capitalize}} quality · {{presets[shot.quality][1]|replace('x', ' × ')}}{% endif %}</small><p class="saved-prompt">{{shot.prompt}}</p>
+{% if shot.quality == 'low' %}
+<button type="button" class="reuse" data-mode="{{shot.mode}}">Reuse prompt at High</button>
+{% endif %}
 <p>{{shot.names or 'No references'}}</p>
 {% if labels.get(shot.id) %}
 <label>Redirect a bubble
