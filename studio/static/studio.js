@@ -2,12 +2,20 @@ const scene = document.querySelector('#scene');
 const promptBox = document.querySelector('#prompt');
 const refs = document.querySelector('#refs');
 const notice = document.querySelector('output');
-const rejection = document.querySelector('#rejection');
+// A running server can still have the previous template cached after an update.
+let rejection = document.querySelector('#rejection');
+if (!rejection) {
+  rejection = document.createElement('div');
+  rejection.id = 'rejection';
+  rejection.hidden = true;
+  rejection.setAttribute('role', 'alert');
+  scene.querySelector('button').before(rejection);
+}
 const draft = 'studio-draft';
 promptBox.value = sessionStorage.getItem(draft) || '';
 
-async function post(url, data) {
-  const response = await fetch(url, {method:'POST', headers:{'X-Studio':'1'}, body:data});
+async function post(url, data, signal) {
+  const response = await fetch(url, {method:'POST', headers:{'X-Studio':'1'}, body:data, signal});
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) throw Error(result?.error || 'Request failed. Check the server and upload size.');
   return result;
@@ -43,11 +51,25 @@ for (const form of document.forms) form.onsubmit = async event => {
   if (galleryPage && !confirm('Permanently delete this gallery image and its saved prompt? This cannot be undone.')) return;
   const data = new FormData(form);
   const controls = document.querySelectorAll('form :enabled, button.insert');
-  controls.forEach(el => el.disabled = true);
-  if (form === scene) rejection.hidden = true;
-  notice.textContent = form === scene ? 'Generating… Keep this tab open.' : 'Saving…';
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 330000);
+  const start = Date.now();
+  let timer;
   try {
-    await post(form.action, data);
+    controls.forEach(el => el.disabled = true);
+    if (form === scene) {
+      rejection.hidden = true;
+      const tick = () => {
+        const seconds = Math.floor((Date.now() - start) / 1000);
+        notice.textContent = 'Generating… ' + Math.floor(seconds / 60) + ':' +
+          String(seconds % 60).padStart(2, '0') + ' · Keep this tab open.';
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    } else {
+      notice.textContent = 'Saving…';
+    }
+    await post(form.action, data, controller.signal);
     if (galleryPage) {
       location.replace('/?page=' + galleryPage + '&updated=' + Date.now() + '#gallery');
       return;
@@ -55,14 +77,20 @@ for (const form of document.forms) form.onsubmit = async event => {
     if (form === scene) sessionStorage.removeItem(draft);
     location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
   } catch (error) {
+    const message = controller.signal.aborted
+      ? 'The browser stopped waiting. Check the gallery before retrying. The server may still finish.'
+      : error.message;
     if (form === scene) {
       notice.textContent = '';
       rejection.hidden = false;
-      rejection.textContent = error.message;
+      rejection.textContent = message;
       rejection.scrollIntoView({block:'nearest'});
     } else {
-      notice.textContent = error.message;
+      notice.textContent = message;
     }
+  } finally {
+    clearTimeout(deadline);
+    clearInterval(timer);
     controls.forEach(el => el.disabled = false);
   }
 };

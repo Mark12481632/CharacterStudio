@@ -21,7 +21,7 @@ Click a character name to insert it or type it directly. Try “Mara Bell sits b
 
 Check the attachment list. Matching ignores case, uses whole names and prefers the longest match at each position. Repeated mentions attach once. Even negative mentions count. Remove the name entirely to exclude a photo. Use one tab so the library stays unchanged between preview and generation.
 
-Choose **Default (auto)** for standard filtering or **Low (low)** for less restrictive filtering. Both filter content. Click **Generate image** once. Only the prompt and matching portraits are sent to OpenAI. No matches means a text-only generation. Allow several minutes. Identity, pose and exact placement can vary. Fewer characters and clear descriptions help.
+Choose **Default (auto)** for standard filtering or **Low (low)** for less restrictive filtering. Both filter content. Click **Generate image** once. Only the prompt and matching portraits are sent to OpenAI. No matches means a text-only generation. The green banner shows elapsed time. Allow several minutes. After 5 minutes 30 seconds the browser stops waiting and restores the controls. The server may still finish. Check the gallery and usage before retrying. Identity, pose and exact placement can vary. Fewer characters and clear descriptions help.
 
 ## Costs and privacy
 
@@ -39,6 +39,7 @@ Stop the server with Control-C before copying the entire instance folder to a pr
 
 ## Troubleshooting
 
+- **After an update** — restart the server and refresh Safari with Command-R to load all changes.
 - **Generation disabled** — restart the server and supply a key. Refresh Safari.
 - **Rejected request** — read the message above Generate image. When available, it includes OpenAI’s message, error code, moderation stage and categories. Input refers to the prompt or references. Output refers to the generated result. OpenAI may give only a broad reason or no details. Authentication errors use a local message. The panel may include prompt text, so check before sharing screenshots.
 - **Rate or credit warning** — check billing and wait before retrying.

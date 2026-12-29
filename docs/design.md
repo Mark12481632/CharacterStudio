@@ -27,9 +27,10 @@ From the repository root activate the environment with `source .venv/bin/activat
 ruff check .
 ruff format --check .
 node --check studio/static/studio.js
+node --test tests/studio.test.js
 python -m pytest -q
 ```
 
-Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node checks syntax only. For a manual smoke test start without a key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
+Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node tests exercise form submission with simulated browser controls, including older cached templates. Flask checks templates for changes on each render. The browser aborts its wait after 330 seconds without cancelling server work. For a manual smoke test start without a key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
 
 Use Python 3.14 and Node.js for development. Update requirements.in and regenerate pins with `uv pip compile requirements.in -o requirements.txt`. Review dependency changes and run all checks in a fresh environment.

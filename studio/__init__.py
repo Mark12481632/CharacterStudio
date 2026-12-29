@@ -13,7 +13,9 @@ from . import images
 def create_app(directory=None):
     app = Flask(__name__)
     app.config.update(
-        MAX_CONTENT_LENGTH=12 * 1024**2, TRUSTED_HOSTS=["localhost", "127.0.0.1"]
+        TEMPLATES_AUTO_RELOAD=True,
+        MAX_CONTENT_LENGTH=12 * 1024**2,
+        TRUSTED_HOSTS=["localhost", "127.0.0.1"],
     )
     root = Path(directory or app.instance_path)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
