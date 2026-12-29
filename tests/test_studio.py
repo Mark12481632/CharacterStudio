@@ -120,8 +120,8 @@ def test_delete_gallery_image(client, monkeypatch, tmp_path):
     assert client.get(path).status_code == 405
     assert client.post(path).status_code == 403
     assert client.get("/gallery/1").data == png
-    assert send(client, path).status_code == 200
-    assert send(client, path).status_code == 200
+    assert send(client, path, album=1, permanent=1).status_code == 200
+    assert send(client, path, album=1, permanent=1).status_code == 200
     reopened = create_app(tmp_path).test_client()
     assert reopened.get("/gallery/1").status_code == 404
     assert reopened.get("/characters/1").data == reference

@@ -54,3 +54,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #words{min-height:115px;font:16px/1.4 system-ui}
 #edit-status{color:#922f17;overflow-wrap:anywhere}
 @media(max-width:780px){.workbench{flex-direction:column}#editor canvas,#editor aside{width:min(94vw,65dvh)}#editor aside{padding:15px}}
+.bar,.album-row,.pick{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.gallery-title{margin:36px 0 18px;scroll-margin-top:16px}
+.gallery-title h2{margin:0 auto 0 0;overflow-wrap:anywhere}
+#bulk,.manager .bar{background:white;border-radius:14px;padding:14px;margin-bottom:18px}
+#bulk{position:sticky;top:4px;z-index:1;box-shadow:0 2px 12px #102e2615}
+#bulk small,.pick small{margin-left:auto}
+#bulk label,.pick{cursor:pointer}
+.pick{padding:12px 18px}
+input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;accent-color:#19574a;margin:0}
+article:has(.pick input:checked){outline:3px solid #19574a;outline-offset:-3px}
+.danger{color:#9e3021;border-color:#ebc8c0}
+.manager{padding-bottom:60px}
+.manager .bar{align-items:flex-end}
+.manager .bar label,.manager .bar input,.album-row a{flex:1 1 180px;min-width:0}
+.manager input{margin:0}
+.album-row{padding:16px 22px;margin-bottom:10px}
+.album-row .bar{margin:0;padding:0;flex:2 1 380px}
+#feedback:empty{display:none}
+#feedback{background:#e1eee7;color:#164e42;border-radius:10px;padding:12px}
+@media(max-width:780px){#bulk{position:static}header .row{flex-wrap:wrap}.gallery-title select{width:100%}}

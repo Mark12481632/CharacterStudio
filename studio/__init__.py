@@ -10,7 +10,7 @@ from threading import Lock
 
 from flask import Flask, Response, abort, render_template, request
 
-from . import images, lettering
+from . import galleries, images, lettering
 
 
 def create_app(directory=None):
@@ -51,6 +51,8 @@ def create_app(directory=None):
             db.execute("ALTER TABLE originals ADD COLUMN positions TEXT")
             db.commit()
 
+        galleries.initialise(db)
+
     @app.before_request
     def guard():
         if request.method == "POST" and request.headers.get("X-Studio") != "1":
@@ -80,19 +82,55 @@ def create_app(directory=None):
         page = max(1, request.args.get("page", 1, type=int))
         with closing(connect()) as db:
             cast = db.execute("SELECT id,name FROM characters ORDER BY id").fetchall()
-            shots = db.execute(
-                "SELECT gallery.id,prompt,mode,quality,names,created,directions FROM gallery LEFT JOIN originals USING(id) ORDER BY id DESC LIMIT 13 OFFSET ?",
-                ((page - 1) * 12,),
-            ).fetchall()
+            view = galleries.page_of(
+                db, request.args.get("album", galleries.MAIN, type=int), page
+            )
+            if view is None:
+                return render_template(
+                    "galleries.html", albums=galleries.listing(db), missing=True
+                ), 404
         return render_template(
             "index.html",
             cast=cast,
             presets=images.PRESETS,
-            shots=shots,
             editor=True,
-            page=page,
             ready=bool(os.getenv("OPENAI_API_KEY")),
+            **view,
         )
+
+    @app.get("/galleries")
+    def manager():
+        with closing(connect()) as db:
+            return render_template("galleries.html", albums=galleries.listing(db))
+
+    @app.post("/galleries")
+    def manage():
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            return galleries.manage(
+                db,
+                request.form.get("action"),
+                request.form.get("album", type=int),
+                request.form.get("name", ""),
+            )
+
+    @app.post("/galleries/images")
+    @app.post("/gallery/<int:ident>/delete")
+    def organise(ident=None):
+        form = request.form
+        action = "delete" if ident is not None else form.get("action")
+        ids = {ident} if ident is not None else {int(v) for v in form.getlist("image")}
+        confirmed = {int(v) for v in form.getlist("permanent")}
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            return galleries.change(
+                db,
+                action,
+                form.get("album", type=int),
+                form.get("destination", type=int),
+                ids,
+                confirmed,
+            )
 
     @app.get("/<kind>/<int:ident>")
     def photo(kind, ident):
@@ -128,12 +166,6 @@ def create_app(directory=None):
     def remove(ident):
         with closing(connect()) as db, db:
             db.execute("DELETE FROM characters WHERE id=?", (ident,))
-        return {}
-
-    @app.post("/gallery/<int:ident>/delete")
-    def delete_image(ident):
-        with closing(connect()) as db, db:
-            db.execute("DELETE FROM gallery WHERE id=?", (ident,))
         return {}
 
     @app.post("/matches")

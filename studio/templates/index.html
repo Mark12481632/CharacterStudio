@@ -6,9 +6,10 @@
 <title>CharacterStudio</title>
 <link rel="stylesheet" href="/static/studio.css">
 <script defer src="/static/studio.js"></script>
+<script defer src="/static/galleries.js"></script>
 </head>
 <body>
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="#gallery">Gallery ↓</a></div></header>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a></div></header>
 <main class="wrap">
 <div class="row"><h1>New scene</h1><small>Sunburst</small></div>
 <div class="layout">
@@ -51,10 +52,37 @@ Mark thinks: "What now?"</pre></details>
 </form>
 </section>
 </div>
-<h2 id="gallery">Gallery</h2>
+{% if current %}
+<div id="gallery" class="bar gallery-title">
+<h2>{{current.name}} <small>({{current.total}})</small></h2>
+<select id="switch-album" aria-label="Switch gallery">
+{% for album in albums %}<option value="{{album.id}}" {% if album.id==current.id %}selected{% endif %}>{{album.name}} ({{album.total}})</option>{% endfor %}
+</select>
+<a href="/galleries">Manage galleries</a>
+</div>
+<p id="feedback" role="status"></p>
+{% if shots %}
+<form id="bulk" data-organise data-page="{{page}}" action="/galleries/images" method="post" class="bar">
+<input type="hidden" name="album" value="{{current.id}}">
+<label><input type="checkbox" id="select-page"> Select page</label>
+<small id="selected-total" aria-live="polite">0 selected</small>
+{% if albums|length > 1 %}
+<select name="destination" aria-label="Destination gallery" required>
+<option value="">Choose destination…</option>
+{% for album in albums if album.id!=current.id %}<option value="{{album.id}}">{{album.name}} ({{album.total}})</option>{% endfor %}
+</select>
+<button name="action" value="move" class="primary" disabled>Move</button>
+<button name="action" value="copy" disabled>Copy</button>
+{% else %}<a href="/galleries">Create a subgallery to move or copy images</a>{% endif %}
+<button name="action" class="danger" value="delete" formnovalidate disabled>Delete selected</button>
+</form>
+{% endif %}
+{% else %}<p>Restart CharacterStudio to manage galleries.</p>{% endif %}
 <div class="gallery">
 {% for shot in shots[:12] %}
-<article><a href="/gallery/{{shot.id}}"><img loading="lazy" src="/gallery/{{shot.id}}" alt="{{shot.prompt}}"></a>
+<article>
+{% if current %}<label class="pick"><input type="checkbox" name="image" value="{{shot.id}}" form="bulk" data-refs="{{shot.refs}}"> Select <small>{{'Only here' if shot.refs==1 else 'In %s galleries'|format(shot.refs)}}</small></label>{% endif %}
+<a href="/gallery/{{shot.id}}"><img loading="lazy" src="/gallery/{{shot.id}}" alt="{{shot.prompt}}"></a>
 <div><small>{{shot.created}} UTC · Moderation {{shot.mode}}{% if presets %}<br>{{shot.quality|capitalize}} quality · {{presets[shot.quality][1]|replace('x', ' × ')}}{% endif %}</small><p class="saved-prompt">{{shot.prompt}}</p>
 {% if shot.quality == 'low' %}
 <button type="button" class="reuse" data-mode="{{shot.mode}}">Reuse prompt at High</button>
@@ -63,15 +91,18 @@ Mark thinks: "What now?"</pre></details>
 {% if editor and shot.directions %}
 <button type="button" class="edit" data-path="/gallery/{{shot.id}}">Edit Text &amp; Bubbles</button>
 {% endif %}
-<form class="row delete-image" method="post" action="/gallery/{{shot.id}}/delete"
+<form data-organise class="row delete-image" method="post" action="/gallery/{{shot.id}}/delete"
       data-page="{{ page - 1 if page > 1 and shots|length == 1 else page }}">
 <a href="/gallery/{{shot.id}}" download="scene-{{shot.id}}.png">Download PNG ↓</a>
-<button type="submit" aria-label="Delete image {{shot.id}}">Delete</button>
+{% if current %}
+<input type="hidden" name="album" value="{{current.id}}">
+<button type="submit" name="action" value="delete" data-image="{{shot.id}}" data-refs="{{shot.refs}}" aria-label="Delete image {{shot.id}} from {{current.name}}">Delete</button>
+{% endif %}
 </form></div></article>
-{% else %}<p>Your generated images will appear here.</p>{% endfor %}
+{% else %}<p>This gallery is empty. New images appear in Gallery.</p>{% endfor %}
 </div>
-<nav>{% if page>1 %}<a href="/?page={{page-1}}#gallery">← Newer</a>{% endif %}
-{% if shots|length>12 %}<a href="/?page={{page+1}}#gallery">Older →</a>{% endif %}</nav>
+<nav>{% if page>1 %}<a href="/?album={{current.id if current else 1}}&amp;page={{page-1}}#gallery">← Newer</a>{% endif %}
+{% if shots|length>12 %}<a href="/?album={{current.id if current else 1}}&amp;page={{page+1}}#gallery">Older →</a>{% endif %}</nav>
 </main><output role="status"></output>
 <dialog id="editor" aria-labelledby="editor-title">
 <div class="workbench">

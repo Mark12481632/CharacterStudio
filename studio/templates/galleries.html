@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage galleries · CharacterStudio</title>
+<link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/galleries.js"></script>
+</head>
+<body>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/#gallery">Back to Gallery</a></div></header>
+<main class="wrap manager">
+<h1>Manage galleries</h1>
+{% if missing %}<p class="warning">That gallery no longer exists.</p>{% endif %}
+<form class="bar" data-organise action="/galleries" method="post">
+<label>New gallery<input required maxlength="60" name="name" placeholder="Gallery name"></label>
+<button name="action" value="create" class="primary">Create gallery</button>
+</form>
+<p>Open a gallery to move or copy images. Deleting a subgallery returns its exclusive images to Gallery. Images shared with other galleries stay there.</p>
+<p id="feedback" role="status"></p>
+{% for album in albums %}
+<section class="album-row">
+<a href="/?album={{album.id}}#gallery">{{album.name}} ({{album.total}})</a>
+{% if album.id == 1 %}<small>Main gallery · Protected</small>
+{% else %}
+<form data-organise action="/galleries" method="post" class="bar">
+<input type="hidden" name="album" value="{{album.id}}">
+<input aria-label="New name for {{album.name}}" name="name" maxlength="60" required value="{{album.name}}">
+<button name="action" value="rename">Rename</button>
+<button class="danger" name="action" value="delete" formnovalidate data-name="{{album.name}}">Delete</button>
+</form>
+{% endif %}
+</section>
+{% endfor %}
+</main>
+</body></html>

@@ -48,7 +48,7 @@ The scene fills the frame behind the lettering. Only the overlays cover parts of
 4. Double-click a bubble or caption and edit the **Text** field. The lettering wraps as you type. Shorten the text if it does not fit.
 5. Choose **Save Changes** to replace the gallery PNG or **Cancel** to discard the edits. Green guides appear only in the editor. Download the PNG again for a revised copy.
 
-Editing works locally without an API key or generation charges. You can reopen the editor after saving. The clean photograph and original generation prompt remain unchanged. Reusing the prompt uses its original wording. Deleting an image deletes its clean copy too.
+Editing works locally without an API key or generation charges. You can reopen the editor after saving. The clean photograph and original generation prompt remain unchanged. Reusing the prompt uses its original wording. Edits appear in every gallery containing the image. Removing its final reference deletes the clean copy too.
 
 ## Costs and privacy
 
@@ -60,7 +60,20 @@ The [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-da
 
 New results appear first, with the original prompt, names, moderation and UTC time. Click an image to view full size or **Download PNG** to save a separate copy. Use Older and Newer to browse pages of twelve.
 
-Choose **Delete** beside Download PNG and confirm to permanently remove that gallery image and its saved prompt. Cancel keeps the entry. Character references, other images, downloaded copies and backups are unaffected. Download a copy first if you want to keep it.
+### Organise images
+
+Open **Manage galleries** from the header. Give each new subgallery a unique name of 1–60 characters. Names ignore case and extra spaces. Click the gallery name to open it. Edit its name and choose **Rename** to change it. The main **Gallery** always exists and cannot be renamed. New generations go there.
+
+Use the gallery selector to switch between named galleries and see counts. Select images individually or choose **Select page** for up to twelve at once. Choose a destination, then **Copy** or **Move**. This works between any two galleries, including back to Gallery. Selections apply only to the current page.
+
+- **Copy** adds a reference. Every gallery shows the same image, prompt and edits. Existing destination entries are skipped.
+- **Move** ensures the destination has the image, then removes the source entry. If it is already there, only the source entry changes.
+- **Delete** on an image or **Delete selected** removes entries from the current gallery. The confirmation reports how many images will be permanently deleted. An image marked **Only here** loses its PNG, prompt, lettering and clean original when you confirm. Other references keep a shared image intact. Cancel to keep everything.
+- **Delete** on the management page removes a subgallery. Exclusive images return to Gallery before removal. Shared images remain in their other galleries.
+
+Organising images uses no API credit. Character reference photos, downloads and backups are unaffected.
+
+### Backups
 
 Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup. Monitor disk space.
 

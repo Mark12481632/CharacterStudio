@@ -66,7 +66,12 @@ def test_edit_roundtrip(tmp_path, monkeypatch, side):
     assert edit("save", []).status_code == 400
     assert edit("preview").json["items"] == latest
     assert client.post("/gallery/1/save").status_code == 403
-    assert edit("delete").status_code == 200
+    assert (
+        client.post(
+            "/gallery/1/delete", headers=HEADERS, data={"album": 1, "permanent": 1}
+        ).status_code
+        == 200
+    )
     assert edit("preview").status_code == 404
     assert client.get("/gallery/1/original").status_code == 404
     render.assert_called_once()

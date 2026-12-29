@@ -47,11 +47,9 @@ document.querySelectorAll('.insert').forEach(button => button.onclick = () => {
   promptBox.focus();
   preview();
 });
-for (const form of document.forms) form.onsubmit = async event => {
+for (const form of document.forms) if (form.dataset.organise === undefined) form.onsubmit = async event => {
   event.preventDefault();
   if (form.action.includes('/remove/') && !confirm('Remove this reference photo?')) return;
-  const galleryPage = form.dataset.page;
-  if (galleryPage && !confirm('Permanently delete this gallery image and its saved prompt? This cannot be undone.')) return;
   const data = new FormData(form);
   const controls = document.querySelectorAll('form :enabled, button.insert, button.reuse');
   const controller = new AbortController();
@@ -77,10 +75,6 @@ for (const form of document.forms) form.onsubmit = async event => {
       if (!check.localLettering) throw Error('Restart CharacterStudio and refresh this page to enable local lettering.');
     }
     await post(form.action, data, controller.signal);
-    if (galleryPage) {
-      location.replace('/?page=' + galleryPage + '&updated=' + Date.now() + '#gallery');
-      return;
-    }
     if (form === scene) sessionStorage.removeItem(draft);
     location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
   } catch (error) {

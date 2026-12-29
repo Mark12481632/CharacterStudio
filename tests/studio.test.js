@@ -131,3 +131,32 @@ test('editor drags the body separately from the anchor, then cancels without sav
   controls['#cancel-edit'].onclick();
   assert.equal(calls.length,3);
 });
+
+test('bulk removal warns only about last references and Cancel sends nothing', async () => {
+  const boxes = [{value:'5',dataset:{refs:'1'}},{value:'9',dataset:{refs:'2'}}];
+  const all = {}, feedback = {}, count = {}, button = {value:'delete'};
+  const form = {dataset:{page:'1'},querySelectorAll:()=>[button],getAttribute:()=>'/galleries/images'};
+  const elements = {'#bulk':form,'#feedback':feedback,'#selected-total':count,'#select-page':all};
+  const messages = [], requests = [];
+  const context = {
+    document:{querySelector:key=>elements[key],querySelectorAll:key=>key==='.pick input'?boxes:[form]},
+    sessionStorage:{getItem(){},removeItem(){},setItem(){}},
+    FormData:class extends URLSearchParams {constructor(){super('album=1&image=5&image=9');}},
+    location:{replace(){}},
+    confirm:message=>{messages.push(message);return messages.length>1;},
+    fetch:async (url,{body})=>{requests.push(body);return {ok:true,json:async()=>({removed:2,deleted:1})};}
+  };
+  vm.runInNewContext(fs.readFileSync('studio/static/galleries.js','utf8'),context);
+  assert.equal(button.disabled,true);
+  all.checked=true;
+  all.onchange();
+  assert.equal(count.textContent,'2 selected');
+  assert.equal(button.disabled,false);
+  const event = {preventDefault(){},submitter:button};
+  await form.onsubmit(event);
+  assert.match(messages[0],/permanently deletes 1/);
+  assert.equal(requests.length,0);
+  await form.onsubmit(event);
+  assert.deepEqual(requests[0].getAll('permanent'),['5']);
+  assert.equal(requests[0].get('action'),'delete');
+});

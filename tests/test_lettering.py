@@ -101,7 +101,7 @@ def test_local_composition_and_aim(tmp_path, monkeypatch):
     updated = create_app(tmp_path).test_client().get("/gallery/1").data
     assert updated != first
     assert Image.open(BytesIO(updated)).getpixel((256, 280)) == (135, 151, 150)
-    assert post("/gallery/1/delete").status_code == 200
+    assert post("/gallery/1/delete", album=1, permanent=1).status_code == 200
     assert post("/gallery/1/aim", index=0, x=160, y=570).status_code == 404
     render.assert_called_once()
 
