@@ -18,6 +18,18 @@ function setupEditor(dialog) {
   const ctx = canvas.getContext('2d');
   const part = get('#part'), words = get('#words'), status = get('#edit-status');
   const save = get('#save-edit'), cancel = get('#cancel-edit');
+  const effects = get('#sfx-controls');
+  const size = get('#sfx-size'), angle = get('#sfx-angle'), color = get('#sfx-color');
+  function showStyle(style) {
+    if (!effects) return;
+    effects.hidden = !style;
+    if (!style) return;
+    size.value = style.size;
+    angle.value = style.rotation;
+    color.value = style.color;
+    get('#size-label').textContent = style.size + ' px';
+    get('#angle-label').textContent = style.rotation + '°';
+  }
   let state;
 
   function paint(s) {
@@ -45,13 +57,14 @@ function setupEditor(dialog) {
     state.index = index;
     part.value = String(index);
     words.value = state.items[index].text;
+    showStyle(state.items[index].style);
     paint(state);
   }
 
   function fields(s) {
     const data = new FormData();
     if (s.items) data.set('items',JSON.stringify(s.items.map(item => ({
-      text:item.text, pos:item.rect.slice(0,2), target:item.target
+      text:item.text, pos:item.rect.slice(0,2), target:item.target, style:item.style
     }))));
     return data;
   }
@@ -93,6 +106,7 @@ function setupEditor(dialog) {
   document.querySelectorAll('button.edit').forEach(button => button.onclick = async () => {
     const s = state = {path:button.dataset.path, button, photo:new Image(), index:0};
     ctx.clearRect(0,0,1024,1024);
+    showStyle(null);
     words.value = '';
     part.replaceChildren();
     words.disabled = part.disabled = save.disabled = true;
@@ -141,6 +155,15 @@ function setupEditor(dialog) {
     state.items[state.index].text = words.value;
     update(state);
   };
+  if (effects) {
+    for (const field of [size,angle,color]) field.oninput = () => {
+      if (!state?.items || state.saving) return;
+      const style = {size:Number(size.value), rotation:Number(angle.value), color:color.value};
+      state.items[state.index].style = style;
+      showStyle(style);
+      update(state);
+    };
+  }
   cancel.onclick = () => dialog.close();
   dialog.oncancel = event => { if (state?.saving) event.preventDefault(); };
   dialog.onclose = () => { state?.layer?.close(); state = null; };

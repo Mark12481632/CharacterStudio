@@ -30,11 +30,14 @@
 <form action="/generate" method="post" id="scene">
 <label for="prompt">Scene prompt</label>
 <textarea name="prompt" id="prompt" maxlength="8000" required placeholder="Mara waits at a tram stop in Zürich, late afternoon light reflected in the wet street…"></textarea>
-<details><summary>Add captions, speech and thoughts</summary>
+<details><summary>Add captions, bubbles and sound effects</summary>
 <p>Use a separate line for each. Lettering is added locally after generation.</p>
 <pre>Caption: "A rainy day."
 Petra says: "Hello!"
-Mark thinks: "What now?"</pre></details>
+Mark thinks: "What now?"
+SFX: "BANG!"
+BELL: "CLING-CLING!"</pre>
+<p>Use BELL: "" for a ringing bell alone. Drag and style effects in Edit Text &amp; Bubbles.</p></details>
 <p id="refs" aria-live="polite">Mention a character by name to attach their photo.</p>
 {% if presets %}
 <div class="row quality"><label for="quality">Image quality</label>
@@ -111,9 +114,15 @@ Mark thinks: "What now?"</pre></details>
 <canvas width="1024" height="1024" aria-label="Drag text and bubbles on the photograph"></canvas>
 <aside>
 <h2 id="editor-title">Edit Text &amp; Bubbles</h2>
-<p>Drag a bubble or caption to move it. Drag the green dot to aim the pointer. Double-click to edit text.</p>
+<p>Drag a sound effect, bubble or caption to move it. Drag the green dot to aim the pointer. Double-click to edit text.</p>
 <label>Selected item<select id="part"></select></label>
 <label>Text<textarea id="words" maxlength="1500"></textarea></label>
+<fieldset id="sfx-controls" hidden>
+<legend>Sound effect</legend>
+<label>Size <span id="size-label"></span><input id="sfx-size" type="range" min="24" max="180"></label>
+<label>Rotation <span id="angle-label"></span><input id="sfx-angle" type="range" min="-180" max="180"></label>
+<label class="row">Colour<input type="color" id="sfx-color"></label>
+</fieldset>
 <p id="edit-status" role="status"></p>
 <div class="row"><button id="cancel-edit">Cancel</button><button class="primary" id="save-edit">Save Changes</button></div>
 </aside>

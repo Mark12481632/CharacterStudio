@@ -9,3 +9,5 @@ The local lettering feature requires restarting the Python process to initialise
 Back up the stopped database before upgrading. On startup, gallery membership migration runs locally. Test moves and last-reference deletion only in temporary databases. The server must restart for gallery management routes to become available.
 
 PDF support requires the updated requirements.txt and a server restart. Test deletion and locked PDFs on synthetic images only. Keep the nullable source references when migrating the database.
+
+Restart the server and refresh the tab for SFX and BELL. The frontend checks localSfx support before submitting these prompts. Effect styles require no schema migration.

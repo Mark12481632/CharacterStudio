@@ -70,9 +70,9 @@ for (const form of document.forms) if (form.dataset.organise === undefined) form
     } else {
       notice.textContent = 'Saving…';
     }
-    if (form === scene && /\b(?:caption|says|thinks)[ \t]*:/i.test(promptBox.value)) {
+    if (form === scene && /\b(?:caption|says|thinks|sfx|bell)[ \t]*:/i.test(promptBox.value)) {
       const check = await post('/matches', data, controller.signal);
-      if (!check.localLettering) throw Error('Restart CharacterStudio and refresh this page to enable local lettering.');
+      if (!check.localLettering || (/\b(?:sfx|bell)[ \t]*:/i.test(promptBox.value) && !check.localSfx)) throw Error('Restart CharacterStudio and refresh this page to enable local lettering.');
     }
     await post(form.action, data, controller.signal);
     if (form === scene) sessionStorage.removeItem(draft);

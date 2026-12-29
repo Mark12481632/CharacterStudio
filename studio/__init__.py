@@ -180,7 +180,7 @@ def create_app(directory=None):
         with closing(connect()) as db:
             names = [r[0] for r in db.execute("SELECT name FROM characters")]
         _, _, selected = prepare_scene(request.form.get("prompt", "")[:8000], names)
-        return {"localLettering": True, "names": selected}
+        return {"localLettering": True, "localSfx": True, "names": selected}
 
     @app.get("/gallery/<int:ident>/original")
     def original(ident):
@@ -229,9 +229,10 @@ def create_app(directory=None):
                     "layer": base64.b64encode(buf.getvalue()).decode(),
                     "items": [
                         dict(
-                            label=b.line.label.capitalize()
-                            if not b.target
-                            else b.line.label,
+                            label=b.line.kind.upper()
+                            if b.line.kind in lettering.EFFECTS
+                            else (b.line.label if b.target else "Caption"),
+                            style=b.line.style,
                             rect=b.rect,
                             target=b.target,
                             text=b.line.text,
@@ -251,7 +252,7 @@ def create_app(directory=None):
             db.execute(
                 "UPDATE originals SET directions=?,targets=?,positions=? WHERE id=?",
                 (
-                    json.dumps([(b.line.who, b.line.kind, b.line.text) for b in boxes]),
+                    json.dumps([b.line.record() for b in boxes]),
                     json.dumps([b.target for b in boxes if b.target]),
                     json.dumps([b.rect[:2] for b in boxes]),
                     ident,
@@ -299,9 +300,7 @@ def create_app(directory=None):
                         (
                             saved.lastrowid,
                             data,
-                            json.dumps(
-                                [(line.who, line.kind, line.text) for line in lines]
-                            ),
+                            json.dumps([line.record() for line in lines]),
                             json.dumps(targets),
                         ),
                     )

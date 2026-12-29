@@ -91,3 +91,8 @@ article:has(.pick input:checked){outline:3px solid #19574a;outline-offset:-3px}
 #pdf-pages button{padding:8px 11px}
 #pdf-pages:empty::after{content:"Select images to add pages.";color:#596963}
 @media(max-width:780px){.pdf-layout{grid-template-columns:1fr}.pdf-pool{max-height:36vh}}
+#sfx-controls{border:1px solid #cfd6ce;border-radius:12px;margin:0;padding:8px 14px}
+#sfx-controls input{padding:0;margin:5px 0 10px;accent-color:#19574a}
+#sfx-controls span{float:right;font-weight:400}
+#sfx-color{width:60px;height:32px}
+#editor aside:has(#sfx-controls:not([hidden])){max-height:92dvh;overflow:auto}

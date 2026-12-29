@@ -172,3 +172,13 @@ test('PDF pages move in both directions without dropping a source', () => {
   context.reorder(order,2,0);
   assert.deepEqual(order,['8','3','5']);
 });
+
+test('stale servers cannot send SFX or bell text to generation', async () => {
+  for (const marker of ['SFX: "BANG!"','BELL: ""']) {
+    const s = setup(false);
+    s.prompt.value = marker;
+    await s.scene.onsubmit({preventDefault(){}});
+    assert.match(s.panel.textContent,/Restart CharacterStudio/);
+    assert.equal(s.posts,0);
+  }
+});
