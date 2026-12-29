@@ -104,3 +104,27 @@ def test_errors(status, client, monkeypatch):
     result = send(client, "/generate", prompt="test")
     assert result.status_code == 400 and b"test-only" not in result.data
     assert client.get("/gallery/1").status_code == 404
+
+
+def test_delete_gallery_image(client, monkeypatch, tmp_path):
+    add(client, "Mara")
+    reference = client.get("/characters/1").data
+    png = photo().read()
+    monkeypatch.setattr(images, "render", Mock(return_value=png))
+    for i in range(13):
+        send(client, "/generate", prompt=f"Mara in scene {i}")
+    page = client.get("/?page=2").data
+    path = "/gallery/1/delete"
+    assert path.encode() in page and b'data-page="1"' in page
+    assert client.get(path).status_code == 405
+    assert client.post(path).status_code == 403
+    assert client.get("/gallery/1").data == png
+    assert send(client, path).status_code == 200
+    assert send(client, path).status_code == 200
+    reopened = create_app(tmp_path).test_client()
+    assert reopened.get("/gallery/1").status_code == 404
+    assert reopened.get("/characters/1").data == reference
+    assert reopened.get("/gallery/2").data == png
+    home = reopened.get("/").data
+    assert home.count(b"Download PNG") == 12
+    assert b"Older" not in home and b"Mara in scene 0" not in home

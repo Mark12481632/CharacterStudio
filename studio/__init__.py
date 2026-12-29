@@ -107,6 +107,12 @@ def create_app(directory=None):
             db.execute("DELETE FROM characters WHERE id=?", (ident,))
         return {}
 
+    @app.post("/gallery/<int:ident>/delete")
+    def delete_image(ident):
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM gallery WHERE id=?", (ident,))
+        return {}
+
     @app.post("/matches")
     def matches():
         with closing(connect()) as db:

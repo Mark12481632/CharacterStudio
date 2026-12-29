@@ -38,12 +38,18 @@ document.querySelectorAll('.insert').forEach(button => button.onclick = () => {
 for (const form of document.forms) form.onsubmit = async event => {
   event.preventDefault();
   if (form.action.includes('/remove/') && !confirm('Remove this reference photo?')) return;
+  const galleryPage = form.dataset.page;
+  if (galleryPage && !confirm('Permanently delete this gallery image and its saved prompt? This cannot be undone.')) return;
   const data = new FormData(form);
   const controls = document.querySelectorAll('form :enabled, button.insert');
   controls.forEach(el => el.disabled = true);
   notice.textContent = form === scene ? 'Generating… Keep this tab open.' : 'Saving…';
   try {
     await post(form.action, data);
+    if (galleryPage) {
+      location.replace('/?page=' + galleryPage + '&updated=' + Date.now() + '#gallery');
+      return;
+    }
     if (form === scene) sessionStorage.removeItem(draft);
     location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
   } catch (error) {

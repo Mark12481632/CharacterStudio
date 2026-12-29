@@ -5,6 +5,7 @@ Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves 
 ## Request flow
 
 - GET / displays names and the newest twelve gallery records for the requested page. GET /characters/:id and /gallery/:id return binary JPEG and PNG content respectively.
+- POST /gallery/:id/delete removes one gallery row after browser confirmation. Repeated requests succeed harmlessly. The gallery returns to the previous page when the last entry on a later page is deleted.
 - POST /characters validates input and uses Pillow to decode, resize, orient and re-encode a fresh RGB image without original metadata. An immediate SQLite transaction serialises capacity and case-insensitive uniqueness checks. POST /remove/:id deletes one reference.
 - POST /matches runs the same escaped regular expression matcher as POST /generate. The latter takes a fresh snapshot, maps numbered references in first-mention order and applies photographic instructions. Keep the library stable while composing.
 - The framework-independent studio/images.py calls [generations](https://developers.openai.com/api/reference/resources/images/methods/generate) or [edits](https://developers.openai.com/api/reference/resources/images/methods/edit) over HTTPS with a bearer key. Edits use JSON data URLs and disable stored edit continuation. Both request gpt-image-2.6-sunburst, max quality, PNG and explicit moderation. Verify these settings against the [image guide](https://developers.openai.com/api/docs/guides/image-generation) when upgrading.

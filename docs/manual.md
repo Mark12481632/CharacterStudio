@@ -33,7 +33,9 @@ The [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-da
 
 New results appear first, with the original prompt, names, moderation and UTC time. Click an image to view full size or **Download PNG** to save a separate copy. Use Older and Newer to browse pages of twelve.
 
-Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup or individual gallery deletion. Monitor disk space.
+Choose **Delete** beside Download PNG and confirm to permanently remove that gallery image and its saved prompt. Cancel keeps the entry. Character references, other images, downloaded copies and backups are unaffected. Download a copy first if you want to keep it.
+
+Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup. Monitor disk space.
 
 ## Troubleshooting
 
