@@ -13,6 +13,12 @@ Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves 
 
 The provider extracts selected fields from [OpenAI rejection responses](https://developers.openai.com/api/docs/guides/image-generation). It redacts the configured key and credential patterns, skips HTTP 401 bodies and falls back to local guidance for unreadable errors. The browser renders plain text in a persistent alert above the generation button. No rejection record is saved.
 
+## Local lettering
+
+Both attachment preview and generation parse the marked dialogue with studio/lettering.py. Names in the scene and speaker labels determine reference order. The provider receives positioning guidance derived from measured text extents, with no quoted lettering or visible placeholder glyphs. Pillow checks fit before a paid call and composites the shapes and text after it. Images without directives pass through unchanged. Default positions are layout estimates without face recognition.
+
+For new images with bubbles, the originals table stores the unlettered PNG, directions and target coordinates alongside the final gallery record. This increases storage. Foreign keys cascade deletion. POST /gallery/:id/aim updates one target in 1024-square coordinates and redraws from the clean original in one transaction. Existing databases gain the table at startup. Test with a temporary database and mock provider, including redirection and deletion.
+
 ## Storage and trust
 
 The application creates instance/studio.sqlite on first launch. Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Back up before schema changes. CREATE IF NOT EXISTS does not migrate existing tables.

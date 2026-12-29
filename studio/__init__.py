@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sqlite3
@@ -7,7 +8,7 @@ from threading import Lock
 
 from flask import Flask, Response, abort, render_template, request
 
-from . import images
+from . import images, lettering
 
 
 def create_app(directory=None):
@@ -23,6 +24,7 @@ def create_app(directory=None):
 
     def connect():
         db = sqlite3.connect(root / "studio.sqlite")
+        db.execute("PRAGMA foreign_keys=ON")
         db.row_factory = sqlite3.Row
         return db
 
@@ -30,6 +32,7 @@ def create_app(directory=None):
         db.executescript("""
         CREATE TABLE IF NOT EXISTS characters(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE,photo BLOB);
         CREATE TABLE IF NOT EXISTS gallery(id INTEGER PRIMARY KEY AUTOINCREMENT,prompt TEXT,mode TEXT,names TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,photo BLOB);
+        CREATE TABLE IF NOT EXISTS originals(id INTEGER PRIMARY KEY REFERENCES gallery(id) ON DELETE CASCADE, photo BLOB, directions TEXT, targets TEXT);
         """)
 
     @app.before_request
@@ -62,13 +65,22 @@ def create_app(directory=None):
         with closing(connect()) as db:
             cast = db.execute("SELECT id,name FROM characters ORDER BY id").fetchall()
             shots = db.execute(
-                "SELECT id,prompt,mode,names,created FROM gallery ORDER BY id DESC LIMIT 13 OFFSET ?",
+                "SELECT gallery.id,prompt,mode,names,created,directions FROM gallery LEFT JOIN originals USING(id) ORDER BY id DESC LIMIT 13 OFFSET ?",
                 ((page - 1) * 12,),
             ).fetchall()
         return render_template(
             "index.html",
             cast=cast,
             shots=shots,
+            labels={
+                row["id"]: [
+                    lettering.Line(*line).label
+                    for line in json.loads(row["directions"])
+                    if line[0]
+                ]
+                for row in shots
+                if row["directions"]
+            },
             page=page,
             ready=bool(os.getenv("OPENAI_API_KEY")),
         )
@@ -119,7 +131,48 @@ def create_app(directory=None):
     def matches():
         with closing(connect()) as db:
             names = [r[0] for r in db.execute("SELECT name FROM characters")]
-        return {"names": images.match(request.form.get("prompt", "")[:8000], names)}
+        scene, lines = lettering.parse(request.form.get("prompt", "")[:8000], names)
+        return {
+            "localLettering": True,
+            "names": images.match(
+                scene + "\n" + "\n".join(line.who for line in lines), names
+            ),
+        }
+
+    @app.post("/gallery/<int:ident>/aim")
+    def aim(ident):
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM originals WHERE id=?", (ident,)).fetchone()
+            if row is None:
+                abort(404)
+            boxes = lettering.layout(
+                [lettering.Line(*line) for line in json.loads(row["directions"])]
+            )
+            bubbles = [b for b in boxes if b.target]
+            targets = json.loads(row["targets"])
+            index = request.form.get("index", type=int)
+            x = request.form.get("x", type=int)
+            y = request.form.get("y", type=int)
+            if (
+                index is None
+                or not 0 <= index < len(bubbles)
+                or x is None
+                or not 0 <= x < 1024
+                or y is None
+                or not bubbles[index].rect[3] < y < 1024
+            ):
+                raise ValueError("Choose a point below the bubble inside the image.")
+            targets[index] = (x, y)
+            for box, target in zip(bubbles, targets, strict=True):
+                box.target = target
+            data = lettering.compose(row["photo"], boxes)
+            db.execute("UPDATE gallery SET photo=? WHERE id=?", (data, ident))
+            db.execute(
+                "UPDATE originals SET targets=? WHERE id=?",
+                (json.dumps(targets), ident),
+            )
+        return {}
 
     @app.post("/generate")
     def generate():
@@ -132,17 +185,34 @@ def create_app(directory=None):
         try:
             with closing(connect()) as db, db:
                 cast = dict(db.execute("SELECT name,photo FROM characters"))
-                names = images.match(prompt, list(cast))
+                scene, lines = lettering.parse(prompt, list(cast))
+                boxes = lettering.layout(lines)
+                names = images.match(
+                    scene + "\n" + "\n".join(line.who for line in lines), list(cast)
+                )
                 data = images.render(
                     os.getenv("OPENAI_API_KEY"),
-                    prompt,
+                    lettering.instruction(scene, boxes),
                     mode,
                     {n: cast[n] for n in names},
                 )
-                db.execute(
+                saved = db.execute(
                     "INSERT INTO gallery(prompt,mode,names,photo) VALUES(?,?,?,?)",
-                    (prompt, mode, ", ".join(names), data),
+                    (prompt, mode, ", ".join(names), lettering.compose(data, boxes)),
                 )
+                targets = [box.target for box in boxes if box.target]
+                if targets:
+                    db.execute(
+                        "INSERT INTO originals VALUES (?,?,?,?)",
+                        (
+                            saved.lastrowid,
+                            data,
+                            json.dumps(
+                                [(line.who, line.kind, line.text) for line in lines]
+                            ),
+                            json.dumps(targets),
+                        ),
+                    )
             return {}
         finally:
             busy.release()

@@ -29,9 +29,14 @@
 <form action="/generate" method="post" id="scene">
 <label for="prompt">Scene prompt</label>
 <textarea name="prompt" id="prompt" maxlength="8000" required placeholder="Mara waits at a tram stop in Zürich, late afternoon light reflected in the wet street…"></textarea>
+<details><summary>Add captions, speech and thoughts</summary>
+<p>Use a separate line for each. Lettering is added locally after generation.</p>
+<pre>Caption: "A rainy day."
+Petra says: "Hello!"
+Mark thinks: "What now?"</pre></details>
 <p id="refs" aria-live="polite">Mention a character by name to attach their photo.</p>
 <div class="row"><label for="mode">Moderation</label><select name="mode" id="mode"><option value="auto">Default (auto)</option><option value="low">Low (low)</option></select></div>
-<p>OpenAI receives your prompt and matched photos. API charges apply.</p>
+<p>OpenAI receives the scene description and matched photos. API charges apply.</p>
 {% if not ready %}<p class="warning">Set OPENAI_API_KEY and restart to enable generation.</p>{% endif %}
 <div id="rejection" role="alert" hidden></div>
 <button class="wide primary" {% if not ready %}disabled{% endif %}>Generate image →</button>
@@ -44,6 +49,14 @@
 <article><a href="/gallery/{{shot.id}}"><img loading="lazy" src="/gallery/{{shot.id}}" alt="{{shot.prompt}}"></a>
 <div><small>{{shot.created}} UTC · {{shot.mode}}</small><p>{{shot.prompt}}</p>
 <p>{{shot.names or 'No references'}}</p>
+{% if labels.get(shot.id) %}
+<label>Redirect a bubble
+<select class="aim" data-url="/gallery/{{shot.id}}/aim">
+<option value="">Choose a bubble…</option>
+{% for label in labels[shot.id] %}<option value="{{loop.index0}}">{{loop.index}} · {{label}}</option>{% endfor %}
+</select></label>
+<p>Choose a bubble, then click the mouth or head in the photo to save its new target.</p>
+{% endif %}
 <form class="row delete-image" method="post" action="/gallery/{{shot.id}}/delete"
       data-page="{{ page - 1 if page > 1 and shots|length == 1 else page }}">
 <a href="/gallery/{{shot.id}}" download="scene-{{shot.id}}.png">Download PNG ↓</a>

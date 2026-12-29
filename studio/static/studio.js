@@ -69,6 +69,10 @@ for (const form of document.forms) form.onsubmit = async event => {
     } else {
       notice.textContent = 'Saving…';
     }
+    if (form === scene && /\b(?:caption|says|thinks)[ \t]*:/i.test(promptBox.value)) {
+      const check = await post('/matches', data, controller.signal);
+      if (!check.localLettering) throw Error('Restart CharacterStudio and refresh this page to enable local lettering.');
+    }
     await post(form.action, data, controller.signal);
     if (galleryPage) {
       location.replace('/?page=' + galleryPage + '&updated=' + Date.now() + '#gallery');
@@ -94,3 +98,30 @@ for (const form of document.forms) form.onsubmit = async event => {
     controls.forEach(el => el.disabled = false);
   }
 };
+
+document.querySelectorAll('.aim').forEach(select => {
+  const img = select.closest('article').querySelector('img');
+  select.onchange = () => img.classList.toggle('aiming', select.value !== '');
+  img.parentElement.onclick = async event => {
+    if (!select.value) return;
+    event.preventDefault();
+    if (select.disabled) return;
+    const bounds = img.getBoundingClientRect();
+    const data = new FormData();
+    data.set('index', select.value);
+    data.set('x', Math.floor(1024 * (event.clientX - bounds.left) / bounds.width));
+    data.set('y', Math.floor(1024 * (event.clientY - bounds.top) / bounds.height));
+    select.disabled = true;
+    try {
+      await post(select.dataset.url, data);
+      img.src = img.parentElement.href + '?aim=' + Date.now();
+      select.value = '';
+      select.onchange();
+      notice.textContent = '';
+    } catch (error) {
+      notice.textContent = error.message;
+    } finally {
+      select.disabled = false;
+    }
+  };
+});

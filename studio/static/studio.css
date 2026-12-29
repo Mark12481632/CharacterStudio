@@ -39,3 +39,7 @@ nav{padding-bottom:70px}
 .delete-image button{color:#9e3021;border-color:#ebc8c0}
 .delete-image button:hover{background:#fff0eb}
 #rejection{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;color:#862f1d;background:#fff2ec;padding:16px;border-radius:10px;margin:14px 0}
+summary{cursor:pointer;color:#19574a;font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.aim{display:block;margin-top:6px}
+.aiming{cursor:crosshair;outline:3px solid #19574a;outline-offset:-3px}
