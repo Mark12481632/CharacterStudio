@@ -36,7 +36,7 @@ Mark thinks: "I would prefer tea…"
 
 Use straight or curly double quotes. For multiword speakers use their exact saved names. Quoted lettering stays local. Names mentioned only in the lettering do not attach photos. Ordinary text outside these markers goes to OpenAI. Use the scene description for expressions, actions and mood.
 
-After generation CharacterStudio draws black text in yellow caption boxes starting at the top left. White speech bubbles have a pointed tail. White thought clouds have a trail of shrinking circles. The lettering wraps and shrinks to fit. Shorten long entries if the app asks before generation. Use characters available in Arial Bold on macOS.
+The scene fills the frame behind the lettering. Only the overlays cover parts of the photograph. After generation CharacterStudio draws black text in yellow caption boxes starting at the top left. White speech bubbles have a pointed tail. White thought clouds have a trail of shrinking circles. The lettering wraps and shrinks to fit. Shorten long entries if the app asks before generation. Use characters available in Arial Bold on macOS.
 
 Bubble placement assumes speakers appear left to right in order of first speech or thought. The generator may position faces elsewhere. In the gallery choose **Redirect a bubble**, select the numbered speaker and click their mouth or head below the bubble. This saves the corrected PNG immediately, entirely on your Mac. Repeat to adjust. Download again to update an exported copy. Older gallery images remain unchanged.
 

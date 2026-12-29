@@ -1,6 +1,5 @@
 """Parse comic directions and composite lettering locally on a square PNG."""
 
-import math
 import re
 from dataclasses import dataclass
 from io import BytesIO
@@ -141,12 +140,10 @@ def instruction(scene, boxes):
     if not boxes:
         return scene
     directions = [
-        "Render the underlying scene only. Do not draw any text, captions, letters or balloons."
+        "Fill the entire frame with one continuous photograph. Extend the natural "
+        "background and scene detail all the way to the top edge. Do not reserve "
+        "space for lettering or add text, borders, panels or speech bubbles."
     ]
-    bottom = max(box.rect[3] for box in boxes)
-    directions.append(
-        f"Keep the top {math.ceil(bottom / 10.24)}% clear for later lettering."
-    )
     for box in boxes:
         if box.target:
             directions.append(

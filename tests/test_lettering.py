@@ -125,3 +125,23 @@ def test_invalid_before_generation(prompt, tmp_path, monkeypatch):
     )
     assert response.status_code == 400
     render.assert_not_called()
+
+
+def test_background_continues_behind_lettering():
+    scene = "A detailed forest."
+    prompts = []
+    for text in ("Hello!", "A longer message. " * 12):
+        _, lines = lettering.parse(f'Petra thinks: "{text}"', [])
+        prompts.append(lettering.instruction(scene, lettering.layout(lines)))
+    assert prompts[0] == prompts[1]
+    assert "top edge" in prompts[0] and "Keep the top" not in prompts[0]
+
+    _, lines = lettering.parse('Caption: "Hello!"', [])
+    boxes = lettering.layout(lines)
+    source = Image.linear_gradient("L").resize((1024, 1024)).convert("RGB")
+    buf = BytesIO()
+    source.save(buf, "PNG")
+    result = Image.open(BytesIO(lettering.compose(buf.getvalue(), boxes)))
+    right = boxes[0].rect[2] + 1
+    region = (right, 0, 1024, 1024)
+    assert result.crop(region).tobytes() == source.crop(region).tobytes()
