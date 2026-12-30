@@ -1,7 +1,7 @@
 'use strict';
 
 async function pdfRequest(path, data) {
-  const response = await fetch(path, {method:'POST', headers:{'X-Studio':'1'}, body:data});
+  const response = await fetch(path, {method:'POST', headers:{'X-Studio':'1','X-Account':document.body?.dataset.account}, body:data});
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) throw Error(result?.error || 'Unable to update the PDF. Check the server.');
   return result;

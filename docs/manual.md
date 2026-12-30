@@ -7,6 +7,18 @@
 3. For generation, create a dedicated [OpenAI project API key](https://platform.openai.com/api-keys) with image access and check billing. Paste it at the Terminal prompt. The characters remain invisible. The app keeps the key in process memory for this run. An existing OPENAI_API_KEY environment variable skips the prompt. Never paste secrets into the scene editor, chat or source files.
 4. Open [the local app](http://127.0.0.1:8765) in Safari. Keep Terminal running. Pressing Return without a key still lets you manage photos and browse saved images.
 
+## Local accounts
+
+Run setup once as described in the quick start. Sign in as **mdr** and replace the temporary password before opening any library. Keep the new password safe. The manager cannot be deleted, suspended or reset through the app. Running setup again cannot replace this account.
+
+Choose **Create account** on the login page to register. Save the random temporary password before closing the dialog. Log in with it and choose a different password of 12–256 characters. Usernames ignore case. Each account has its own ten portraits, images, galleries, lettering and PDFs. Anyone who can reach this local service can register and use the configured billing key. Use it only on a trusted Mac.
+
+Open **Account** to change your password or log out. Logout ends all sessions for your account. Close tabs and downloaded documents before handing over your Mac. Separate macOS accounts and browser profiles help protect local copies.
+
+From **Account → Manage accounts**, mdr can create users, suspend or reactivate access, or issue a replacement password. Deliver it privately. Resetting a password revokes existing sessions and requires another password change. Suspension survives a reset. The manager sees storage and dates, with no library browsing controls. Treat the manager as trusted because whoever holds a reset password can sign in as that user.
+
+Users can delete their own accounts. The manager can manually delete another account after 90 days without login, counted from creation for first-time users. Expand the deletion control, type DELETE followed by a space and the exact username, then enter your own password. This permanently removes the active library. Wait for any running requests to finish first.
+
 ## Prepare your characters
 
 Use a clear, evenly lit portrait of one person with permission to use their likeness. Pick a unique name like Mara Bell. Names accept 1–40 letters, numbers, underscores, spaces, straight apostrophes or hyphens, beginning with a letter, number or underscore. Avoid common words that could match accidentally.
@@ -102,13 +114,15 @@ Deleting a gallery preserves its PDFs. You can then select from all remaining ga
 
 ### Backups
 
-Stop the server with Control-C before copying the entire instance folder to a private backup. Restore it in the same location while stopped. Moving that folder aside starts a fresh library on next launch. There is no automatic cleanup. Monitor disk space.
+Stop the server with Control-C. Copy the entire instance folder to private storage before setup and regularly thereafter. Restore the whole folder together while stopped. Allow space for a full additional database copy during setup. The original instance/studio.sqlite remains the pre-upgrade backup. Accounts use instance/accounts exclusively.
+
+For rollback after upgrading a legacy library, stop the server, back up the current folder, run `.venv/bin/python -m studio rollback` and type ROLLBACK. The command archives accounts under instance/rolled-back. Start the previous release using the original library. It has no login and cannot see post-upgrade changes. To undo rollback, stop the previous release and move rolled-back back to accounts before starting this release. Changes made in the old library will remain separate.
+
+Backups, rollback archives, Time Machine, browser data and downloads can retain deleted content. Restoring a backup can restore deleted accounts and old passwords. Protect these copies and expire them according to your retention needs.
 
 ## Investigate swapped identities
 
-When launched with `.venv/bin/python -m studio`, Terminal shows a timestamped JSON line just before each image request. Compare the numbered preview with the `references` entries and the identity instructions in `prompt`. These numbers are one-based and follow the attached files. The prompt includes automatic composition instructions. Check for conflicts with requested positions. Even with the correct mapping, generated faces can vary.
-
-The log contains private scene descriptions and names, including unsuccessful requests. Keep Terminal scrollback private. The app writes no separate log file. To turn debugging off, start with `STUDIO_DEBUG_PROMPTS=0 .venv/bin/python -m studio`.
+Compare the numbered reference preview with the selected portraits and scene instructions before generating. Even with the correct mapping, generated faces can vary. The shared Terminal no longer prints prompts or character names.
 
 ## Troubleshooting
 

@@ -68,7 +68,7 @@ function setupGalleries() {
       working = true;
       button.disabled = true;
       try {
-        const response = await fetch(form.getAttribute('action'), {method:'POST',headers:{'X-Studio':'1'},body:data});
+        const response = await fetch(form.getAttribute('action'), {method:'POST',headers:{'X-Studio':'1','X-Account':document.body?.dataset.account},body:data});
         const result = await response.json();
         if (!response.ok) throw Error(result.error || 'Unable to update gallery.');
         const messages = {

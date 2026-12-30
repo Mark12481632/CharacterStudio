@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF library · CharacterStudio</title>
 <link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/session.js"></script>
 <script defer src="/static/pdfs.js"></script>
 </head>
-<body>
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/#gallery">Gallery</a><a href="/pdfs">PDF library</a></div></header>
+<body data-account="{{ g.user.id }}" data-scope="{{ session.scope }}">
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/#gallery">Gallery</a><a href="/pdfs">PDF library</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
 <main class="wrap manager">
 {% block content %}{% endblock %}
 <p role="alert" id="pdf-error" class="warning">{{warning|default('')}}</p>

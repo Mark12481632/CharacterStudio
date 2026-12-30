@@ -5,9 +5,10 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from conftest import studio_client
 from PIL import Image
 
-from studio import create_app, images
+from studio import images
 
 HEADERS = {"X-Studio": "1"}
 
@@ -19,7 +20,7 @@ def test_edit_roundtrip(tmp_path, monkeypatch, side):
     original.save(buf, "PNG")
     render = Mock(return_value=buf.getvalue())
     monkeypatch.setattr(images, "render", render)
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
 
     def edit(action, items=None):
         fields = {} if items is None else {"items": json.dumps(items)}
@@ -49,7 +50,7 @@ def test_edit_roundtrip(tmp_path, monkeypatch, side):
     assert layer.getpixel((256, 600))[3] > 0
     assert layer.getpixel((256, 100))[3] == 0
     assert edit("save", moved).status_code == 200
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
     assert edit("preview").json["items"] == preview["items"]
     assert client.get("/gallery/1/original").data == buf.getvalue()
     result = Image.open(BytesIO(client.get("/gallery/1").data))
@@ -88,7 +89,7 @@ def test_legacy_and_caption_only(tmp_path, monkeypatch):
     )
     db.commit()
     db.close()
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
     assert client.post("/gallery/4/preview", headers=HEADERS).json["items"][0][
         "target"
     ] == [520, 410]

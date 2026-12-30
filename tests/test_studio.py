@@ -6,9 +6,10 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from conftest import studio_client
 from PIL import Image
 
-from studio import create_app, images
+from studio import images
 
 
 def photo(color="red"):
@@ -21,9 +22,7 @@ def photo(color="red"):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
-    app = create_app(tmp_path)
-    app.testing = True
-    return app.test_client()
+    return studio_client(tmp_path)
 
 
 def send(client, path, **data):
@@ -81,7 +80,7 @@ def test_flow(client, tmp_path, monkeypatch):
     assert [base64.b64decode(x["image_url"].split(",")[1]) for x in body["images"]] == [
         client.get(f"/characters/{i}").data for i in (2, 1)
     ]
-    reopened = create_app(tmp_path).test_client()
+    reopened = studio_client(tmp_path)
     assert reopened.get("/gallery/1").data == png
     page = reopened.get("/").data
     assert prompt.encode() in page and b"download=" in page and b"test-only" not in page
@@ -125,7 +124,7 @@ def test_delete_gallery_image(client, monkeypatch, tmp_path):
     assert client.get("/gallery/1").data == png
     assert send(client, path, album=1, permanent=1).status_code == 200
     assert send(client, path, album=1, permanent=1).status_code == 200
-    reopened = create_app(tmp_path).test_client()
+    reopened = studio_client(tmp_path)
     assert reopened.get("/gallery/1").status_code == 404
     assert reopened.get("/characters/1").data == reference
     assert reopened.get("/gallery/2").data == png
@@ -221,7 +220,7 @@ def test_existing_gallery_upgrade(tmp_path):
     db.commit()
     db.close()
     for _ in range(2):
-        client = create_app(tmp_path).test_client()
+        client = studio_client(tmp_path)
         assert b"High quality" in client.get("/").data
         assert client.get("/gallery/1").data == original
 

@@ -2,9 +2,10 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from conftest import studio_client
 from PIL import Image
 
-from studio import create_app, images, lettering
+from studio import images, lettering
 
 PROMPT = """A café in Zürich.
 Caption: "Am nächsten Morgen…"
@@ -76,8 +77,7 @@ def test_local_composition_and_aim(tmp_path, monkeypatch):
     data = blank()
     render = Mock(return_value=data)
     monkeypatch.setattr(images, "render", render)
-    app = create_app(tmp_path)
-    client = app.test_client()
+    client = studio_client(tmp_path)
 
     def post(path, **fields):
         return client.post(path, data=fields, headers=HEADERS)
@@ -98,7 +98,7 @@ def test_local_composition_and_aim(tmp_path, monkeypatch):
     assert first != data
     assert post("/gallery/1/aim", index=0, x=60, y=0).status_code == 400
     assert post("/gallery/1/aim", index=0, x=160, y=570).status_code == 200
-    updated = create_app(tmp_path).test_client().get("/gallery/1").data
+    updated = studio_client(tmp_path).get("/gallery/1").data
     assert updated != first
     assert Image.open(BytesIO(updated)).getpixel((256, 280)) == (135, 151, 150)
     assert post("/gallery/1/delete", album=1, permanent=1).status_code == 200
@@ -118,10 +118,8 @@ def test_local_composition_and_aim(tmp_path, monkeypatch):
 def test_invalid_before_generation(prompt, tmp_path, monkeypatch):
     render = Mock()
     monkeypatch.setattr(images, "render", render)
-    response = (
-        create_app(tmp_path)
-        .test_client()
-        .post("/generate", data={"prompt": prompt}, headers=HEADERS)
+    response = studio_client(tmp_path).post(
+        "/generate", data={"prompt": prompt}, headers=HEADERS
     )
     assert response.status_code == 400
     render.assert_not_called()

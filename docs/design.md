@@ -1,6 +1,6 @@
 # Architecture
 
-Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves same-origin JavaScript and CSS. This is a trusted local, single-user application without login. Never expose it via a public interface, proxy or tunnel. Other local processes can access the service.
+Waitress binds 127.0.0.1 on port 8765. Flask renders Jinja templates and serves same-origin JavaScript and CSS. This application supports local accounts on one trusted Mac. Never expose it via a public interface, proxy or tunnel. Other local processes can access the service.
 
 ## Request flow
 
@@ -17,13 +17,13 @@ The provider extracts selected fields from [OpenAI rejection responses](https://
 
 Both attachment preview and generation parse the marked dialogue with studio/lettering.py. Names in the scene and speaker labels determine reference order. The provider receives face positions and a request for continuous edge-to-edge scenery independent of lettering size, with no quoted lettering or visible placeholder glyphs. Pillow checks fit before a paid call and composites the shapes and text after it. Images without directives pass through unchanged. Default positions are layout estimates without face recognition.
 
-New lettered images keep their clean PNG, directions, positions and targets in originals. Startup adds a nullable positions column to existing databases. Null positions use the original layout. Items are ordered by captions, bubbles, then effects, retaining prompt order within each group. SFX and BELL directives are excluded from character matching and inference. Only BELL permits empty text. Their stored line arrays have an optional fourth element containing size, colour and clockwise rotation. Pillow draws the bell and ringing lines without relying on emoji fonts, rotates each transparent layer and composites it at the saved position. Legacy three-element directions remain readable. An image without a clean original has no editing controls. Gallery deletion cascades to originals.
+New lettered images keep their clean PNG, directions, positions and targets in originals. Library initialization adds a nullable positions column to existing databases. Null positions use the original layout. Items are ordered by captions, bubbles, then effects, retaining prompt order within each group. SFX and BELL directives are excluded from character matching and inference. Only BELL permits empty text. Their stored line arrays have an optional fourth element containing size, colour and clockwise rotation. Pillow draws the bell and ringing lines without relying on emoji fonts, rotates each transparent layer and composites it at the saved position. Legacy three-element directions remain readable. An image without a clean original has no editing controls. Gallery deletion cascades to originals.
 
 The editor loads GET /gallery/:id/original and requests transparent Pillow layers from POST /gallery/:id/preview. Preview never writes. The canvas maps drag coordinates to a 1024-square workspace. Body drags change only the rectangle and handle drags change only the target. The renderer attaches the pointer on the side facing its target. Editor guides stay on the canvas. POST /gallery/:id/save validates the items, composites onto the original and commits the PNG and updated lettering together. The original generation prompt stays in gallery. The older /aim endpoint remains available for pointer updates. No editor route calls the image provider.
 
 ## Gallery storage
 
-The gallery table holds one image record. The albums table reserves ID 1 for Gallery. A normalised case-folded key enforces unique names. The memberships table links images and albums with a composite primary key. A trigger adds new images to Gallery. Startup assigns only unfiled legacy records to Gallery. Restarting preserves moves.
+The gallery table holds one image record. The albums table reserves ID 1 for Gallery. A normalised case-folded key enforces unique names. The memberships table links images and albums with a composite primary key. A trigger adds new images to Gallery. Library initialization assigns only unfiled legacy records to Gallery. Restarting preserves moves.
 
 An immediate transaction spans every batch. A move inserts the destination membership before removing the source. An image deletion removes its gallery record and cascades to originals only after the last membership disappears. A stale confirmation rolls back the whole operation. Deleting a subgallery first assigns exclusive members to Gallery, then cascades that album's membership removals. Editing and downloading use the same image ID across galleries.
 
@@ -35,9 +35,15 @@ The documents table stores independent PDF bytes and an optional album link. Rem
 
 ## Storage and trust
 
-The application creates instance/studio.sqlite on first launch. Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Startup adds the quality column to older galleries with a High default. High maps to max at 1024 × 1024 and Low to low at 816 × 816 on both endpoints. Pillow scales the lettering layer to the returned image size. Bubble targets remain in 1024-square coordinates. Back up before schema changes.
+Offline setup takes a SQLite snapshot of the stopped legacy database into a private staging directory. It upgrades and verifies the copy before publishing the directory by rename. The original remains available for rollback. The registry in instance/accounts/users.sqlite reserves ID 1 for mdr. Each numeric account directory contains a complete studio.sqlite with independent IDs and links. Only the authenticated account ID selects the library, including for PDF routes. Storage figures use the allocated database file length including SQLite overhead.
 
-Host restrictions, a required X-Studio header on writes, no cross-origin permissions, a same-origin content security policy and no-store responses limit browser exposure. The CLI enables the studio.references debug logger by default unless STUDIO_DEBUG_PROMPTS=0. Before each request it prints only the constructed prompt and ordered mapping as JSON to stderr, redacting the configured key and common credential patterns. Never log headers, image payloads, full request bodies or raw provider errors. API keys stay on the server. Local disk access and trusted local programs remain outside this boundary.
+Werkzeug generates salted scrypt hashes. A random signing key per launch protects HttpOnly, SameSite Strict sessions with an eight-hour lifetime. Restart requires login. Requests check the current account version, suspension, pending deletion and password state. Password changes, resets, logout and status changes invalidate previous sessions. X-Account rejects stale writes from other users’ tabs. The login scope separates drafts. Browser tabs share cookies, so use separate profiles for concurrent users.
+
+One Waitress process holds a local file lock. Registry transactions serialize account changes and request admission. Admitted work can finish after revocation. Deletion refuses busy libraries and commits a pending deletion before removing files. Startup completes interrupted removals. Numeric IDs are never recycled.
+
+Characters contain an integer ID, name and JPEG blob. Gallery rows contain an ID, original prompt, mode, name snapshot, UTC timestamp and PNG blob. No foreign keys link history to mutable references. Library initialization adds the quality column to older galleries with a High default. High maps to max at 1024 × 1024 and Low to low at 816 × 816 on both endpoints. Pillow scales the lettering layer to the returned image size. Bubble targets remain in 1024-square coordinates. Back up before schema changes.
+
+Host restrictions, a required X-Studio header on writes, no cross-origin permissions, a same-origin content security policy and no-store responses limit browser exposure. The CLI leaves prompt logging disabled. Never log headers, image payloads, full request bodies or raw provider errors. API keys stay on the server. Local disk access and trusted local programs remain outside this boundary.
 
 ## Development
 
@@ -47,6 +53,8 @@ From the repository root activate the environment with `source .venv/bin/activat
 ruff check .
 ruff format --check .
 node --check studio/static/studio.js
+node --check studio/static/accounts.js
+node --check studio/static/session.js
 node --check studio/static/editor.js
 node --check studio/static/galleries.js
 node --check studio/static/pdfs.js
@@ -54,6 +62,6 @@ node --test tests/studio.test.js
 python -m pytest -q
 ```
 
-Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node tests exercise form submission with simulated browser controls, including older cached templates. Flask checks templates for changes on each render. The browser aborts its wait after 330 seconds without cancelling server work. For a manual smoke test start without a key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
+Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node tests exercise form submission with simulated browser controls, including older cached templates. Flask checks templates for changes on each render. The browser aborts its wait after 330 seconds without cancelling server work. For a manual smoke test use a disposable setup, log in without an API key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
 
 Use Python 3.14 and Node.js for development. Update requirements.in and regenerate pins with `uv pip compile requirements.in -o requirements.txt`. Review dependency changes and run all checks in a fresh environment.

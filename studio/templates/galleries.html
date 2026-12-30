@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manage galleries · CharacterStudio</title>
 <link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/session.js"></script>
 <script defer src="/static/galleries.js"></script>
 </head>
-<body>
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/#gallery">Back to Gallery</a></div></header>
+<body data-account="{{ g.user.id }}" data-scope="{{ session.scope }}">
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/#gallery">Back to Gallery</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
 <main class="wrap manager">
 <h1>Manage galleries</h1>
 {% if missing %}<p class="warning">That gallery no longer exists.</p>{% endif %}

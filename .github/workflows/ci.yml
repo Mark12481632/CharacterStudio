@@ -14,6 +14,8 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: node --check studio/static/studio.js
+      - run: node --check studio/static/accounts.js
+      - run: node --check studio/static/session.js
       - run: node --check studio/static/editor.js
       - run: node --check studio/static/galleries.js
       - run: node --check studio/static/pdfs.js

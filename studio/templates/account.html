@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts · CharacterStudio</title>
+<link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/session.js"></script>
+<script defer src="/static/accounts.js"></script>
+</head>
+<body data-account="{{ g.user.id if g.user else '' }}">
+<header><div class="wrap row">
+<strong><span class="logo">✳</span> CharacterStudio</strong>
+{% if g.user %}
+{% if not g.user.temporary %}<a href="/">Studio</a>
+{% if g.user.id == 1 %}<a href="{{ '/account' if page=='manager' else '/accounts' }}">{{ 'Account settings' if page=='manager' else 'Manage accounts' }}</a>{% endif %}
+{% endif %}
+<form action="/logout" method="post"><button>Log out</button></form>
+{% endif %}
+</div></header>
+{% macro creation(manager=false) %}
+<form method="post" action="{{ '/accounts' if manager else '/register' }}">
+<input type="hidden" name="action" value="create">
+<label>New username<input name="username" required maxlength="32" autocomplete="off"></label>
+<button>Create account</button>
+</form>
+{% endmacro %}
+{% macro deletion(user,manager=false) %}
+<details><summary class="warning">Delete {{ user.name }} permanently</summary>
+<p>This removes every portrait, gallery, image, original and PDF for this account. Backup copies may remain.</p>
+<form method="post" action="{{ '/accounts' if manager else '/account/delete' }}">
+<input type="hidden" name="action" value="delete">
+<input type="hidden" name="id" value="{{ user.id }}">
+<label>Type DELETE {{ user.name }}<input required autocomplete="off" name="confirm"></label>
+<label>Your password ({{ g.user.name }})<input required type="password" name="password" autocomplete="current-password"></label>
+<button class="warning">Permanently delete account</button>
+</form></details>
+{% endmacro %}
+<main class="wrap accounts {{ 'compact' if page!='manager' }}">
+{% if page=='login' %}
+<h1>Log in</h1>
+<section>
+<form method="post" action="/login">
+<label>Username<input autocomplete="username" name="username" required maxlength="32" autofocus></label>
+<label>Password<input type="password" autocomplete="current-password" name="password" required></label>
+<button class="primary wide">Log in</button>
+</form>
+<p>Forgot your password? Ask mdr for a temporary password.</p>
+</section>
+<section><h2>New to CharacterStudio?</h2>{{ creation() }}</section>
+{% elif page=='settings' %}
+<h1>{{ g.user.name }}</h1>
+<section>
+<h2>Change password</h2>
+{% if g.user.temporary %}<p class="warning">Replace your temporary password to open the studio.</p>{% endif %}
+<form method="post" action="/account/password">
+<label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
+<label>New password (12–256 characters)<input type="password" name="new" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<label>Repeat new password<input type="password" name="repeat" autocomplete="new-password" required></label>
+<button class="primary">Change password</button>
+</form></section>
+{% if g.user.id!=1 and not g.user.temporary %}<section>{{ deletion(g.user) }}</section>{% endif %}
+{% else %}
+<h1>Manage accounts</h1>
+<section>{{ creation(true) }}</section>
+<p>Dates are UTC. Storage includes SQLite overhead. Only accounts inactive for 90 days can be deleted here.</p>
+{% for user in users %}
+<section>
+<h2>{{ user.name }}</h2>
+{% if user.id==1 %}Account Manager · Protected{% elif user.suspended %}Suspended{% else %}Active{% endif %}
+{% if user.temporary %} · Password change required{% endif %}
+{% if user.stale %}<b class="warning"> · Inactive for 90+ days</b>{% endif %}
+<p>Created {{ user.created }} · Last login {{ user.last_login or 'Never' }} · {{ sizes[user.id]|filesizeformat(true) }}</p>
+{% if user.id!=1 %}
+<form method="post" action="/accounts">
+<input type="hidden" name="id" value="{{ user.id }}">
+<button name="action" value="reset">Reset password</button>
+<button name="action" value="{{ 'reactivate' if user.suspended else 'suspend' }}">{{ 'Reactivate' if user.suspended else 'Suspend' }}</button>
+</form>
+{% if user.stale %}{{ deletion(user,true) }}{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+<dialog><h2>Temporary password</h2><p>Save this password for <b></b> now. It is shown only once.</p><code></code><p>Change it at the next login.</p><button class="primary">Done</button></dialog>
+</main></body></html>

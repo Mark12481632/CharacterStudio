@@ -2,15 +2,14 @@ import base64
 import json
 import os
 import re
-import sqlite3
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
-from flask import Flask, Response, abort, render_template, request
+from flask import Flask, Response, abort, g, render_template, request
 
-from . import galleries, images, lettering, pdf_routes, pdfs
+from . import accounts, galleries, images, lettering, pdf_routes, storage
 
 
 def create_app(directory=None):
@@ -20,39 +19,11 @@ def create_app(directory=None):
         MAX_CONTENT_LENGTH=12 * 1024**2,
         TRUSTED_HOSTS=["localhost", "127.0.0.1"],
     )
-    root = Path(directory or app.instance_path)
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    store = Path(directory or app.instance_path).resolve() / "accounts"
     busy = Lock()
 
     def connect():
-        db = sqlite3.connect(root / "studio.sqlite")
-        db.execute("PRAGMA foreign_keys=ON")
-        db.row_factory = sqlite3.Row
-        return db
-
-    with closing(connect()) as db:
-        db.executescript("""
-        CREATE TABLE IF NOT EXISTS characters(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE,photo BLOB);
-        CREATE TABLE IF NOT EXISTS gallery(id INTEGER PRIMARY KEY AUTOINCREMENT,prompt TEXT,mode TEXT,names TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,photo BLOB);
-        CREATE TABLE IF NOT EXISTS originals(id INTEGER PRIMARY KEY REFERENCES gallery(id) ON DELETE CASCADE, photo BLOB, directions TEXT, targets TEXT);
-        """)
-
-        if "quality" not in {
-            row["name"] for row in db.execute("PRAGMA table_info(gallery)")
-        }:
-            db.execute(
-                "ALTER TABLE gallery ADD COLUMN quality TEXT NOT NULL DEFAULT 'high'"
-            )
-            db.commit()
-
-        if "positions" not in {
-            r["name"] for r in db.execute("PRAGMA table_info(originals)")
-        }:
-            db.execute("ALTER TABLE originals ADD COLUMN positions TEXT")
-            db.commit()
-
-        galleries.initialise(db)
-        pdfs.initialise(db)
+        return storage.connect(storage.library(store, g.user["id"]))
 
     app.register_blueprint(pdf_routes.routes(connect))
 
@@ -60,6 +31,8 @@ def create_app(directory=None):
     def guard():
         if request.method == "POST" and request.headers.get("X-Studio") != "1":
             abort(403)
+
+    accounts.install(app, store)
 
     @app.after_request
     def protect(response):

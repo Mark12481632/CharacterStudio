@@ -3,9 +3,10 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from conftest import studio_client
 from PIL import Image
 
-from studio import create_app, images, lettering
+from studio import images, lettering
 
 
 def test_transparent_effects():
@@ -31,7 +32,7 @@ def test_effects_editor(tmp_path, monkeypatch, side):
     Image.new("RGB", (side, side), "blue").save(buf, "PNG")
     render = Mock(return_value=buf.getvalue())
     monkeypatch.setattr(images, "render", render)
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
 
     def post(path, **fields):
         return client.post(path, data=fields, headers={"X-Studio": "1"})
@@ -58,7 +59,7 @@ def test_effects_editor(tmp_path, monkeypatch, side):
     items[3].update(pos=[340, 720], style=dict(color="#ff0000", size=76, rotation=0))
     expected = post("/gallery/1/preview", items=json.dumps(items)).json["items"]
     assert post("/gallery/1/save", items=json.dumps(items)).status_code == 200
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
     assert post("/gallery/1/preview").json["items"] == expected
     assert expected[2]["rect"][:2] == [40, 410] and expected[2]["text"] == "Ring!"
     assert expected[2]["style"] == items[2]["style"]

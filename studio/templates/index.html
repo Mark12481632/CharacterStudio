@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CharacterStudio</title>
 <link rel="stylesheet" href="/static/studio.css">
+<script defer src="/static/session.js"></script>
 <script defer src="/static/studio.js"></script>
 <script defer src="/static/galleries.js"></script>
 </head>
-<body>
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a></div></header>
+<body data-account="{{ g.user.id }}" data-scope="{{ session.scope }}">
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
 <main class="wrap">
 <div class="row"><h1>New scene</h1><small>Sunburst</small></div>
 <div class="layout">

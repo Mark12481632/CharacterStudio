@@ -1,8 +1,9 @@
 import sqlite3
 
 import pytest
+from conftest import studio_client
 
-from studio import create_app, images
+from studio import images
 
 
 def post(client, path="/galleries", **data):
@@ -31,9 +32,7 @@ def ids(client, album):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    app = create_app(tmp_path)
-    app.testing = True
-    client = app.test_client()
+    client = studio_client(tmp_path)
     monkeypatch.setattr(images, "render", lambda *a, **kw: b"png")
     for i in range(3):
         assert post(client, "/generate", prompt=f"Scene {i}").status_code == 200
@@ -68,7 +67,7 @@ def test_roundtrips(client, tmp_path):
         "deleted": 0,
     }
     assert ids(client, 1) == {2} and ids(client, 2) == {1, 2, 3}
-    reopened = create_app(tmp_path).test_client()
+    reopened = studio_client(tmp_path)
     assert ids(reopened, 1) == {2}
     assert change(reopened, "move", 2, [1], 3).status_code == 200
     assert change(reopened, "copy", 3, [1], 1).status_code == 200
@@ -87,7 +86,7 @@ def test_delete_gallery_rescues_exclusive_images(client):
 
 
 def test_final_reference_and_atomic_failure(client, tmp_path):
-    with sqlite3.connect(tmp_path / "studio.sqlite") as db:
+    with sqlite3.connect(tmp_path / "accounts/1/studio.sqlite") as db:
         db.execute("INSERT INTO originals(id,photo) VALUES(1,?)", (b"clean",))
     change(client, "copy", 1, [1], 2)
     assert post(client, "/gallery/1/delete", album=1).status_code == 200

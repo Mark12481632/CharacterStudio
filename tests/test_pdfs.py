@@ -1,12 +1,13 @@
 from io import BytesIO
 
 import pytest
+from conftest import studio_client
 from PIL import Image
 from pypdf import PdfReader
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 
-from studio import create_app, images
+from studio import images
 
 
 def post(client, path, **data):
@@ -15,9 +16,7 @@ def post(client, path, **data):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    app = create_app(tmp_path)
-    app.testing = True
-    client = app.test_client()
+    client = studio_client(tmp_path)
 
     def render(key, prompt, *args, **kwargs):
         buf = BytesIO()
@@ -64,7 +63,7 @@ def test_pdf_lifecycle(client, tmp_path):
         post(client, "/pdfs/1/generate", title="Revised", image=[1, 2]).status_code
         == 200
     )
-    reopened = create_app(tmp_path).test_client()
+    reopened = studio_client(tmp_path)
     download = reopened.get("/pdfs/1?download=1")
     assert "attachment" in download.headers["Content-Disposition"]
     assert colors(download.data) == [(255, 0, 0), (0, 128, 0)]
@@ -93,7 +92,7 @@ def test_lock_after_final_reference(client, tmp_path):
     assert client.get("/pdfs/1").data == saved
     assert client.get("/pdfs/1/edit").status_code == 200
     post(client, "/gallery/1/delete", album=1, permanent=1)
-    client = create_app(tmp_path).test_client()
+    client = studio_client(tmp_path)
     assert client.get("/gallery/1").status_code == 404
     assert b"Read-only" in client.get("/pdfs").data
     assert client.get("/pdfs/1/edit").status_code == 409

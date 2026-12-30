@@ -14,11 +14,11 @@ if (!rejection) {
 const quality = document.querySelector('#quality');
 if (quality && sessionStorage.getItem('studio-quality') === 'low') quality.value = 'low';
 if (quality) quality.onchange = () => sessionStorage.setItem('studio-quality', quality.value);
-const draft = 'studio-draft';
+const draft = 'studio-draft-' + document.body?.dataset.scope;
 promptBox.value = sessionStorage.getItem(draft) || '';
 
 async function post(url, data, signal) {
-  const response = await fetch(url, {method:'POST', headers:{'X-Studio':'1'}, body:data, signal});
+  const response = await fetch(url, {method:'POST', headers:{'X-Studio':'1','X-Account':document.body?.dataset.account}, body:data, signal});
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) throw Error(result?.error || 'Request failed. Check the server and upload size.');
   return result;

@@ -182,3 +182,53 @@ test('stale servers cannot send SFX or bell text to generation', async () => {
     assert.equal(s.posts,0);
   }
 });
+
+test('account forms pass the selected manager action and clear one-time passwords', async () => {
+  const username = {}, password = {}, done = {};
+  const receipt = {
+    querySelector: key => ({b:username,code:password,button:done})[key],
+    showModal() { this.open = true; },
+    close() { this.onclose(); }
+  };
+  const form = {action:'/accounts', append(){}, reset(){}};
+  const button = {value:'reset'};
+  let refreshed = false;
+  vm.runInNewContext(fs.readFileSync('studio/static/accounts.js', 'utf8'), {
+    document:{
+      body:{dataset:{account:'1'}}, forms:[form], querySelector:()=>receipt,
+      createElement:()=>({setAttribute(){}})
+    },
+    confirm:()=>true,
+    FormData:class {constructor(source,submitter) { this.submitter = submitter; }},
+    location:{reload(){refreshed=true;}},
+    fetch:async (path,{body,headers}) => {
+      assert.equal(path,'/accounts');
+      assert.equal(headers['X-Account'],'1');
+      assert.equal(headers['X-Studio'],'1');
+      assert.equal(body.submitter,button);
+      return {ok:true,json:async()=>({username:'Alex',temporary:'synthetic'})};
+    }
+  });
+  await form.onsubmit({preventDefault(){},submitter:button});
+  assert.equal(receipt.open,true);
+  assert.equal(username.textContent,'Alex');
+  assert.equal(password.textContent,'synthetic');
+  done.onclick();
+  assert.equal(password.textContent,'');
+  assert.equal(refreshed,true);
+});
+
+test('other tabs discard drafts and history revalidates after account changes', () => {
+  let pageshow,channel,cleared=false,destination;
+  vm.runInNewContext(fs.readFileSync('studio/static/session.js','utf8'), {
+    window:{BroadcastChannel:true,addEventListener(event,fn){pageshow=fn;}},
+    BroadcastChannel:class {constructor(){channel=this;}},
+    sessionStorage:{clear(){cleared=true;}},
+    location:{replace(url){destination=url;},reload(){destination='reload';}}
+  });
+  channel.onmessage();
+  assert.equal(cleared,true);
+  assert.equal(destination,'/');
+  pageshow({persisted:true});
+  assert.equal(destination,'reload');
+});

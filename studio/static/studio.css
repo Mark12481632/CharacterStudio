@@ -96,3 +96,12 @@ article:has(.pick input:checked){outline:3px solid #19574a;outline-offset:-3px}
 #sfx-controls span{float:right;font-weight:400}
 #sfx-color{width:60px;height:32px}
 #editor aside:has(#sfx-controls:not([hidden])){max-height:92dvh;overflow:auto}
+.accounts{max-width:760px;padding-bottom:50px;overflow-wrap:anywhere}
+.accounts.compact{max-width:490px}
+.accounts section{margin:18px 0}
+.accounts details{margin-top:16px}
+.accounts p:empty{display:none}
+.accounts dialog{color:inherit;border:1px solid #dddfd8;border-radius:18px;padding:30px}
+.accounts dialog::backdrop{background:#10282288}
+.accounts code{font-size:18px;user-select:all}
+header .row{flex-wrap:wrap}
