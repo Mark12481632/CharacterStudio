@@ -23,6 +23,7 @@ button:hover{background:#e8f1ea}
 .primary,output{background:#19574a;color:white}
 .primary:hover{background:#103e34}
 button:disabled{opacity:.55;cursor:default}
+.portrait-list{max-height:45vh;overflow-y:auto}
 .person{margin-bottom:14px}
 .person img{width:48px;height:48px;object-fit:cover;border-radius:12px}
 .person button{padding:6px 10px;border:none;overflow-wrap:anywhere}

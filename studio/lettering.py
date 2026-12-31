@@ -1,5 +1,6 @@
 """Parse comic directions and composite lettering locally on a square PNG."""
 
+import base64
 import json
 import re
 from dataclasses import dataclass
@@ -19,7 +20,10 @@ FONT = next(
     ),
     "DejaVuSans-Bold.ttf",
 )
-MARKER = re.compile(r"\b(?:caption|says|thinks|sfx|bell)[ \t]*:", re.I)
+MARKER = re.compile(
+    r'\b(?:(?:caption|says|thinks|sfx|bell)[ \t]*:|(?:says|thinks)[ \t]*\.(?=[ \t]*["“„]))',
+    re.I,
+)
 QUOTE = re.compile(r'[ \t]*(?:"((?:[^"\\]|\\.)*)"|“([^”]*)”|„([^“]*)“)')
 EFFECTS = {"bell", "sfx"}
 INK = "#151515"
@@ -61,7 +65,7 @@ def parse_with_mentions(prompt, names):
                 "Use double quotes after Caption:, SFX:, BELL:, says: or thinks:."
             )
         text = next(t for t in quote.groups() if t is not None).replace(r"\"", '"')
-        kind = match[0].split(":")[0].strip().lower()
+        kind = match[0][:-1].strip().lower()
         if not text.strip() and kind != "bell":
             raise ValueError("Enter text inside the quotation marks.")
         before = prompt[cursor : match.start()]
@@ -431,3 +435,23 @@ def edited_boxes(row, raw):
         if box.target:
             box.target = point(item.get("target"))
     return boxes
+
+
+def preview(boxes):
+    buf = BytesIO()
+    overlay(boxes).save(buf, "PNG", compress_level=1)
+    return {
+        "layer": base64.b64encode(buf.getvalue()).decode(),
+        "items": [
+            dict(
+                label=b.line.kind.upper()
+                if b.line.kind in EFFECTS
+                else (b.line.label if b.target else "Caption"),
+                style=b.line.style,
+                rect=b.rect,
+                target=b.target,
+                text=b.line.text,
+            )
+            for b in boxes
+        ],
+    }

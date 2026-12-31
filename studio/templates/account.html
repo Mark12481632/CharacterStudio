@@ -12,7 +12,7 @@
 <header><div class="wrap row">
 <strong><span class="logo">✳</span> CharacterStudio</strong>
 {% if g.user %}
-{% if not g.user.temporary %}<a href="/">Studio</a>
+{% if not g.user.temporary %}<a href="/">Studio</a><a href="/stories">Story Studio</a>
 {% if g.user.id == 1 %}<a href="{{ '/account' if page=='manager' else '/accounts' }}">{{ 'Account settings' if page=='manager' else 'Manage accounts' }}</a>{% endif %}
 {% endif %}
 <form action="/logout" method="post"><button>Log out</button></form>

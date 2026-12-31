@@ -10,25 +10,47 @@
 <script defer src="/static/galleries.js"></script>
 </head>
 <body data-account="{{ g.user.id }}" data-scope="{{ session.scope }}">
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/stories">Story Studio</a><a href="/pdfs">PDF library</a><a href="/galleries">Manage galleries</a><a href="#gallery">Gallery ↓</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
 <main class="wrap">
 <div class="row"><h1>New scene</h1><small>Sunburst</small></div>
 <div class="layout">
 <section>
-<h2>Characters <small>{{cast|length}} / 10</small></h2>
+{% if story_id %}
+<h2>{{story.title}}</h2>
+<a href="/stories/{{story_id}}/characters">Manage characters</a>
+<p>Choose the appearance for this scene. Click a name to insert it.</p>
 {% for person in cast %}
-<div class="row person"><img src="/characters/{{person.id}}" alt=""><button class="insert" type="button">{{person.name}}</button>
+<div class="row person">
+{% if person.options %}<img id="face-{{person.id}}" {% if person.refs[0] not in person.options %}hidden{% endif %} src="/characters/{{person.options[0]}}" alt="">{% endif %}
+<button class="insert" type="button">{{person.name}}</button>
+</div>
+{% if person.options %}
+<select class="wide appearance" aria-label="{{person.name}} portrait" name="ref_{{person.id}}" form="scene" data-face="face-{{person.id}}">
+{% if person.refs[0] not in person.options %}<option value="">Choose a replacement</option>{% endif %}
+{% for i in person.options %}<option value="{{i}}">{{ photos[i] }}</option>{% endfor %}
+</select>
+{% else %}<p>Assign or generate a portrait in Manage characters.</p>{% endif %}
+<hr>
+{% endfor %}
+{% else %}
+<h2>Characters <small>{{cast|length}} / {{ portrait_limit }}</small></h2>
+<div class="portrait-list">
+{% for person in cast %}
+<div class="row person"><img loading="lazy" src="/characters/{{person.id}}" alt=""><button class="insert" type="button">{{person.name}}</button>
 <form action="/remove/{{person.id}}" method="post"><button aria-label="Remove {{person.name}}" title="Remove character">×</button></form></div>
 {% else %}<p>Add a portrait and give your character a unique name.</p>{% endfor %}
-{% if cast|length < 10 %}
+</div>
+{% if cast|length < portrait_limit %}
 <form method="post" action="/characters" enctype="multipart/form-data">
 <label>Character name<input name="name" placeholder="e.g. Mara" required maxlength="40"></label>
 <label>Reference photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="wide">＋ Add character</button>
 </form>{% endif %}
+{% endif %}
 </section>
 <section>
 <form action="/generate" method="post" id="scene">
+{% if story_id %}<input type="hidden" name="story" value="{{story_id}}"><input type="hidden" name="story_revision" value="{{revision}}">{% endif %}
 <label for="prompt">Scene prompt</label>
 <textarea name="prompt" id="prompt" maxlength="8000" required placeholder="Mara waits at a tram stop in Zürich, late afternoon light reflected in the wet street…"></textarea>
 <details><summary>Add captions, bubbles and sound effects</summary>
@@ -110,24 +132,6 @@ BELL: "CLING-CLING!"</pre>
 <nav>{% if page>1 %}<a href="/?album={{current.id if current else 1}}&amp;page={{page-1}}#gallery">← Newer</a>{% endif %}
 {% if shots|length>12 %}<a href="/?album={{current.id if current else 1}}&amp;page={{page+1}}#gallery">Older →</a>{% endif %}</nav>
 </main><output role="status"></output>
-<dialog id="editor" aria-labelledby="editor-title">
-<div class="workbench">
-<canvas width="1024" height="1024" aria-label="Drag text and bubbles on the photograph"></canvas>
-<aside>
-<h2 id="editor-title">Edit Text &amp; Bubbles</h2>
-<p>Drag a sound effect, bubble or caption to move it. Drag the green dot to aim the pointer. Double-click to edit text.</p>
-<label>Selected item<select id="part"></select></label>
-<label>Text<textarea id="words" maxlength="1500"></textarea></label>
-<fieldset id="sfx-controls" hidden>
-<legend>Sound effect</legend>
-<label>Size <span id="size-label"></span><input id="sfx-size" type="range" min="24" max="180"></label>
-<label>Rotation <span id="angle-label"></span><input id="sfx-angle" type="range" min="-180" max="180"></label>
-<label class="row">Colour<input type="color" id="sfx-color"></label>
-</fieldset>
-<p id="edit-status" role="status"></p>
-<div class="row"><button id="cancel-edit">Cancel</button><button class="primary" id="save-edit">Save Changes</button></div>
-</aside>
-</div>
-</dialog>
+{% include "lettering_editor.html" %}
 <script defer src="/static/editor.js"></script>
 </body></html>

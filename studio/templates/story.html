@@ -1,0 +1,52 @@
+{% extends "story_base.html" %}
+{% block title %}{{ story.title }}{% endblock %}
+{% block content %}
+<div id="workspace" data-story='{{ story|tojson }}' data-revision="{{ revision }}">
+<div class="bar gallery-title"><h1>{{ story.title }} {% if archived %}<small>Archived</small>{% endif %}</h1><a href="{{request.path}}/characters">Characters</a><a id="board-link" href="{{request.path}}/storyboard">Storyboard</a></div>
+<p>AI requests send the brief, chapters and discussion to OpenAI and may incur charges. Confirming the brief starts the first writing suggestion.</p>
+<details id="brief" open>
+<summary>Story brief</summary>
+<p>{{ story.premise }}</p>
+<b>{{ story.genres|join(' · ') }}</b>
+<p id="meaning"></p>
+</details>
+<section id="review" hidden>
+<h2>Discuss your story</h2>
+<p>Each exchange is saved automatically. When the brief is ready, you can approve it or keep talking.</p>
+<details id="earlier"><summary>Earlier messages</summary><div id="brief-history"></div></details>
+<div id="latest" aria-live="polite"></div>
+<div id="draft" hidden><h3>Proposed story brief</h3><p id="draft-text"></p></div>
+<p id="guide"></p>
+<label>Your reply<textarea id="reply" placeholder="Answer questions, correct a detail or ask for a change…"></textarea></label>
+<div class="bar">
+<button id="send-reply" data-action="interpret">Send</button>
+<button id="start" class="primary" data-action="confirm" hidden>Save brief and start writing</button>
+</div>
+</section>
+<div class="desk">
+<section id="conversation" hidden>
+<h2>Conversation</h2>
+<p>Review the suggested passage below. Edit and accept it, reject it, or message the AI to discuss changes.</p>
+<div id="history" aria-live="polite"></div>
+<div id="composer" hidden>
+<label>Message to AI<textarea id="message" placeholder="What might happen next?"></textarea></label>
+<div class="bar"><button class="primary" data-action="chat">Send</button>
+<button data-action="summary">Summarise</button><button data-action="division">Suggest break</button></div>
+</div>
+</section>
+<section id="writing" hidden>
+<div class="bar"><select id="chapter" aria-label="Current chapter"></select>
+<button data-action="add">＋ Chapter</button></div>
+<details><summary>Manage chapters</summary>
+<div class="bar actions">
+{% for action,label in [('name','Rename'),('up','Move up'),('down','Move down'),('split','Split at cursor'),('merge','Merge with next'),('remove','Delete chapter')] %}
+<button data-action="{{ action }}">{{ label }}</button>
+{% endfor %}
+</div></details>
+<label>Chapter prose<textarea id="prose" placeholder="Start writing here…"></textarea></label>
+<div class="bar"><button class="primary" data-action="save">Save</button><button id="approval"></button><small id="state"></small></div>
+<p>Chapter actions, AI requests and proposal decisions also save current prose. Approval stays until you return a chapter to draft.</p>
+</section>
+</div>
+</div>
+{% endblock %}

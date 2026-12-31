@@ -58,10 +58,33 @@ node --check studio/static/session.js
 node --check studio/static/editor.js
 node --check studio/static/galleries.js
 node --check studio/static/pdfs.js
-node --test tests/studio.test.js
+node --check studio/static/stories.js
+node --test tests/studio.test.js tests/stories.test.js
 python -m pytest -q
 ```
 
 Tests use in-memory synthetic photos, temporary databases and mocked HTTP responses. They check matching, upload constraints, host and write guards, provider payloads, errors, persistence and downloads. Node tests exercise form submission with simulated browser controls, including older cached templates. Flask checks templates for changes on each render. The browser aborts its wait after 330 seconds without cancelling server work. For a manual smoke test use a disposable setup, log in without an API key, upload two permitted photos, check the preview and remove both. A live generation requires billing approval and a configured key. Verify the resulting PNG and gallery after restart.
 
 Use Python 3.14 and Node.js for development. Update requirements.in and regenerate pins with `uv pip compile requirements.in -o requirements.txt`. Review dependency changes and run all checks in a fresh environment.
+
+## Story Studio writing pilot
+
+[Full specification](STORY_STUDIO.md), sections 14–16. The stories blueprint uses the same authenticated connection as PDFs. First access creates the stories table in that account's library, including for existing installations. Each random story ID identifies one JSON document containing the brief, ordered chapters with stable IDs, and discussion with proposal decisions. Archive, UTC dates and a revision counter live alongside it. There are no separate story assets in Phase 1. Deleting the row removes the whole story. Account storage and deletion already cover its database.
+
+GET /stories renders library metadata. POST /stories creates a brief. GET /stories/ID reopens it. POST /stories/ID accepts a named action and the displayed revision. The server validates transitions, then writes only if the revision still matches. HTTP 409 means reopen after preserving unsaved text. There is no revision history. The provider runs outside a transaction. A late or failed response cannot overwrite a newer save, though charges may still apply.
+
+studio/writing.py implements write(task, context) independently of Flask. It uses OPENAI_API_KEY and gpt-4.1-mini via Chat Completions with JSON output, store disabled, no retries and 10/120 second connect/read timeouts. The context includes the whole story, discussion, selection and message. Long projects may exceed model context or the existing request limit. The editor renders provider text as plain text. Only acceptance appends a proposed passage. Split offsets use browser UTF-16 units. Splitting keeps the original chapter ID and discussion on the first part. Merging redirects both discussions to the surviving chapter. Chapter deletion keeps history and withdraws pending proposals.
+
+Brief discussions store each completed reply and AI response. For interpretation only, the provider proposal holds the complete candidate brief and an empty proposal indicates more questions. Confirmation and the opening request are separate writes.
+
+The optional key command uses a hidden Terminal prompt and atomically replaces a private file outside the repository. Serve prefers the environment, then the owner-only key file, then the interactive prompt. Setup and rollback never require an API key.
+
+Story cast entries store a stable character ID, name, description and ordered account portrait IDs in the story document. The first ID is the default. Character changes use the same revision counter as writing. Portrait preview shares the image generation lock, returns a PNG without database writes and requires explicit payment confirmation. Only the cast page allows blob images. Acceptance normalises the image and writes the portrait and mapping together. Story-specific matches and generation resolve names against the current account, story revision and selected mapped IDs. Unlinked photos are never substituted.
+
+Each chapter can own an ordered board array. GET /stories/ID/storyboard?chapter=CHAPTER selects a chapter. POST actions propose and save use the account library and compare the story revision after provider work. Only the title, selected chapter segments and character names and descriptions go into the proposal. The model returns increasing end numbers. The server slices the original prose, rejects incomplete sequences and assigns no approvals. Saves preserve these slices and validate chosen portrait IDs. Changes to prose make the old board read-only. Storyboard data is excluded from writing requests.
+
+Phase 4 keeps original PNGs in story_art in the owner's account database. A cascading foreign key links them to stories. Version IDs, quality, style, description and review states live in each board panel. A chapter or panel removal, merge or board replacement prunes orphaned versions in the same transaction. GET /stories/ID/art/VERSION verifies membership in this story before compositing the current caption and dialogue locally. The clean=1 option serves the original.
+
+Storyboard generation requires a saved approval, explicit paid acknowledgement, a current revision and valid selections. It shares the image generation lock, checks lettering before the paid call and stores the result only on revision match. The browser controls the sequential queue. Stopping it does not cancel a submitted request. Estimates use 719 and 7,024 output tokens respectively at $30 per million tokens, excluding input charges.
+
+The gallery and storyboard share a canvas editor and the lettering preview renderer. Storyboard previews use the selected clean original, the current text and saved version placements. POST preview and save validate the private story, version, revision, item count, wording and coordinates. Save persists placement per version by speaker and occurrence and updates changed wording on the panel. Changing wording clears panel approval and image acceptance. Position-only changes leave approvals intact. Preview never writes to the database.

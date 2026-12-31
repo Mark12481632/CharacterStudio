@@ -9,7 +9,7 @@
 <script defer src="/static/galleries.js"></script>
 </head>
 <body data-account="{{ g.user.id }}" data-scope="{{ session.scope }}">
-<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/pdfs">PDF library</a><a href="/#gallery">Back to Gallery</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
+<header><div class="wrap row"><strong><span class="logo">✳</span> CharacterStudio</strong><a href="/stories">Story Studio</a><a href="/pdfs">PDF library</a><a href="/#gallery">Back to Gallery</a><a href="/account">Account · {{ g.user.name }}</a></div></header>
 <main class="wrap manager">
 <h1>Manage galleries</h1>
 {% if missing %}<p class="warning">That gallery no longer exists.</p>{% endif %}

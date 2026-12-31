@@ -49,11 +49,15 @@ def test_upload(client):
         ).status_code
         == 400
     )
-    for i in range(9):
+    for i in range(99):
         assert add(client, str(i)).status_code == 200
+    page = client.get("/").data
+    assert b"100 / 100" in page and b'action="/characters"' not in page
     assert add(client, "Too many").status_code == 400
     assert send(client, "/remove/1").status_code == 200
     assert client.get("/characters/1").status_code == 404
+    page = client.get("/").data
+    assert b"99 / 100" in page and b'action="/characters"' in page
     assert add(client, "Lee").status_code == 200
 
 

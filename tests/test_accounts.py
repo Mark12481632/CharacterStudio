@@ -55,6 +55,7 @@ def test_gate_and_protection(app, tmp_path, monkeypatch):
     assert login(client, "mdr", "wrong").status_code == 400
     for expected in (401, 403):
         for path in (
+            "/stories",
             "/characters/1",
             "/gallery/1",
             "/gallery/1/original",
@@ -66,6 +67,7 @@ def test_gate_and_protection(app, tmp_path, monkeypatch):
         ):
             assert client.get(path).status_code == expected
         for path in (
+            "/stories",
             "/matches",
             "/generate",
             "/characters",
@@ -189,6 +191,44 @@ def test_isolation_and_self_delete(app, manager, tmp_path, monkeypatch):
     user = app.test_client()
     activate(user, "Alex", post(user, "/register", username="Alex").json["temporary"])
     fill(user, monkeypatch)
+    story = user.post(
+        "/stories",
+        json={"title": "Secret story", "premise": "Snow"},
+        headers={"X-Studio": "1"},
+    ).json["id"]
+    assert b"Secret story" not in manager.get("/stories").data
+    assert manager.get("/stories/" + story).status_code == 404
+    cast_url = f"/stories/{story}/characters"
+    board_url = f"/stories/{story}/storyboard"
+    assert manager.get(board_url).status_code == 404
+    assert (
+        manager.post(
+            board_url, json={"action": "propose"}, headers={"X-Studio": "1"}
+        ).status_code
+        == 404
+    )
+    assert manager.get(cast_url).status_code == 404
+    assert manager.get("/?story=" + story).status_code == 404
+    assert post(manager, cast_url, revision=1, name="Sam").status_code == 404
+    assert (
+        post(
+            manager,
+            cast_url + "/preview",
+            revision=1,
+            description="Pilot",
+            approve="yes",
+        ).status_code
+        == 404
+    )
+    assert (
+        manager.post(
+            "/stories/" + story,
+            json={"action": "delete", "confirm": story, "revision": 1},
+            headers={"X-Studio": "1"},
+        ).status_code
+        == 404
+    )
+    assert user.get("/stories/" + story).status_code == 200
     paths = ("/gallery/1", "/characters/1", "/gallery/1/original", "/pdfs/1")
     for path in paths:
         assert manager.get(path).status_code == 404

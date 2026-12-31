@@ -1,15 +1,23 @@
-import base64
 import json
 import os
 import re
 from contextlib import closing
-from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
 from flask import Flask, Response, abort, g, render_template, request
 
-from . import accounts, galleries, images, lettering, pdf_routes, storage
+from . import (
+    accounts,
+    galleries,
+    images,
+    lettering,
+    pdf_routes,
+    profiles,
+    storage,
+    story_routes,
+)
+from . import cast as casting
 
 
 def create_app(directory=None):
@@ -26,6 +34,8 @@ def create_app(directory=None):
         return storage.connect(storage.library(store, g.user["id"]))
 
     app.register_blueprint(pdf_routes.routes(connect))
+    app.register_blueprint(story_routes.routes(connect, busy))
+    app.register_blueprint(casting.routes(connect, busy))
 
     @app.before_request
     def guard():
@@ -43,6 +53,8 @@ def create_app(directory=None):
                 "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
             }
         )
+        if request.endpoint == "cast.editor":
+            response.headers["Content-Security-Policy"] += "; img-src 'self' blob:"
         return response
 
     @app.errorhandler(413)
@@ -57,7 +69,15 @@ def create_app(directory=None):
     def home():
         page = max(1, request.args.get("page", 1, type=int))
         with closing(connect()) as db:
-            cast = db.execute("SELECT id,name FROM characters ORDER BY id").fetchall()
+            story_id = request.args.get("story")
+            story = revision = photos = None
+            if story_id:
+                story, revision = casting.read(db, story_id)
+                cast, photos = casting.choices(db, story)
+            else:
+                cast = db.execute(
+                    "SELECT id,name FROM characters ORDER BY id"
+                ).fetchall()
             view = galleries.page_of(
                 db, request.args.get("album", galleries.MAIN, type=int), page
             )
@@ -68,6 +88,11 @@ def create_app(directory=None):
         return render_template(
             "index.html",
             cast=cast,
+            portrait_limit=casting.LIMIT,
+            story_id=story_id,
+            story=story,
+            revision=revision,
+            photos=photos,
             presets=images.PRESETS,
             editor=True,
             ready=bool(os.getenv("OPENAI_API_KEY")),
@@ -132,9 +157,7 @@ def create_app(directory=None):
         data = images.normalize(request.files["photo"])
         with closing(connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            names = [r[0].casefold() for r in db.execute("SELECT name FROM characters")]
-            if len(names) >= 10 or name.casefold() in names:
-                raise ValueError("Use a unique name. The library holds ten characters.")
+            casting.unique_name(db, name)
             db.execute("INSERT INTO characters(name,photo) VALUES(?,?)", (name, data))
         return {}
 
@@ -151,9 +174,15 @@ def create_app(directory=None):
     @app.post("/matches")
     def matches():
         with closing(connect()) as db:
-            names = [r[0] for r in db.execute("SELECT name FROM characters")]
+            available = casting.scene_cast(db, request.form)
+            names = list(available)
         _, _, selected = prepare_scene(request.form.get("prompt", "")[:8000], names)
-        return {"localLettering": True, "localSfx": True, "names": selected}
+        return {
+            "localLettering": True,
+            "localSfx": True,
+            "names": selected,
+            "missing": [n for n in selected if not available[n]],
+        }
 
     @app.get("/gallery/<int:ident>/original")
     def original(ident):
@@ -196,23 +225,7 @@ def create_app(directory=None):
                     raise ValueError("Choose a point inside the image.")
                 bubbles[index].target = (x, y)
             if not saving:
-                buf = BytesIO()
-                lettering.overlay(boxes).save(buf, "PNG", compress_level=1)
-                return {
-                    "layer": base64.b64encode(buf.getvalue()).decode(),
-                    "items": [
-                        dict(
-                            label=b.line.kind.upper()
-                            if b.line.kind in lettering.EFFECTS
-                            else (b.line.label if b.target else "Caption"),
-                            style=b.line.style,
-                            rect=b.rect,
-                            target=b.target,
-                            text=b.line.text,
-                        )
-                        for b in boxes
-                    ],
-                }
+                return lettering.preview(boxes)
             if action == "save" and "items" not in request.form:
                 raise ValueError("Missing lettering.")
             source = db.execute(
@@ -246,14 +259,34 @@ def create_app(directory=None):
             return {"error": "Another generation is running."}, 409
         try:
             with closing(connect()) as db, db:
-                cast = dict(db.execute("SELECT name,photo FROM characters"))
+                cast = casting.scene_cast(db, request.form)
                 scene, lines, names = prepare_scene(prompt, list(cast))
+                missing = [name for name in names if not cast[name]]
+                if missing:
+                    raise ValueError(
+                        "Choose or generate a portrait first for " + ", ".join(missing)
+                    )
+                refs = {}
+                for name in names:
+                    row = db.execute(
+                        "SELECT photo FROM characters WHERE id=?", (cast[name],)
+                    ).fetchone()
+                    if not row:
+                        raise ValueError("Portrait removed. Reload the page.")
+                    refs[name] = row[0]
+                if request.form.get("story"):
+                    story, _ = casting.read(
+                        db,
+                        request.form["story"],
+                        request.form.get("story_revision", ""),
+                    )
+                    scene += profiles.directions(names, story.get("cast", []))
                 boxes = lettering.layout(lines)
                 data = images.render(
                     os.getenv("OPENAI_API_KEY"),
                     lettering.instruction(scene, boxes),
                     mode,
-                    {n: cast[n] for n in names},
+                    refs,
                     quality=quality,
                 )
                 saved = db.execute(

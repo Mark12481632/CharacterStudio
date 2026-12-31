@@ -1,0 +1,81 @@
+{% extends "story_base.html" %}
+{% block title %}Storyboard · {{story.title}}{% endblock %}
+{% block script %}
+<link rel="stylesheet" href="/static/storyboard.css">
+{% if placement_editor %}<script defer src="/static/editor.js"></script>{% endif %}
+<script defer src="/static/storyboard.js"></script>
+{% endblock %}
+{% block content %}
+<div class="bar gallery-title"><h1>Storyboard</h1>
+<a href="/stories/{{ident}}">← {{story.title}}</a>
+<a href="/stories/{{ident}}/characters">Manage characters</a></div>
+{% set panels = chapter.get('board',[]) %}
+<div id="board" data-art="/stories/{{ident}}/art/" data-revision="{{revision}}" data-people='{{people|tojson}}' data-photos='{{photos|tojson}}'>
+<div class="board-tools">
+<label>Chapter
+<select id="pick-chapter">
+{% for ch in story.chapters %}<option value="{{ch.id}}" {% if ch.id==chapter.id %}selected{% endif %}>{{loop.index}} · {{ch.title}}</option>{% endfor %}
+</select></label>
+{% if story.confirmed and chapter.prose.strip() %}
+<button id="propose" {% if not panels %}class="primary"{% endif %}>{{'Replace storyboard…' if panels else 'Propose illustrations'}}</button>
+{% endif %}
+{% if panels and not outdated %}
+<span id="progress" aria-live="polite"></span>
+<button class="primary" id="save-board">Save storyboard</button>
+{% endif %}
+</div>
+{% if not story.confirmed or not chapter.prose.strip() %}
+<p>Confirm the brief and save some prose in the story editor, or choose another chapter.</p>
+{% else %}
+<p>Proposals use OpenAI writing. Images are generated separately after cost confirmation.</p>
+{% if outdated %}
+<p class="warning">The chapter has changed. This previous storyboard is read-only. Review the new text before replacing it.</p>
+{% endif %}
+<details {% if not panels or outdated %}open{% endif %}><summary>Saved chapter text</summary>
+<div class="passage">{{chapter.prose}}</div></details>
+{% if panels %}
+<div class="production bar">
+{% if not outdated %}
+<label>Style <select id="art-style"><option value="graphic">Graphic novel</option><option value="photo">Photographic</option><option value="manga">Manga</option><option value="watercolour">Watercolour</option></select></label>
+<label>Quality <select id="art-quality"><option value="low">Low · 816 × 816</option><option value="high">High · 1024 × 1024</option></select></label>
+<button id="batch">Generate approved images</button>
+{% endif %}
+<button id="review-images">Review all images</button>
+</div>
+{% if not outdated %}
+<p id="estimate"></p>
+<p>Review and save panel approvals first. Batch generation skips panels with existing images. Use one line per speaker.{% if placement_editor %} Speech <code>Sam: Wait!</code> · Thought <code>Mark thinks. "ABC"</code>. Use Edit text &amp; positions on a generated illustration.{% endif %}</p>
+{% endif %}
+{% endif %}
+{% for panel in panels %}
+<section id="panel-{{loop.index}}" class="panel" data-versions='{{panel.get("versions",[])|tojson}}'  data-portraits='{{panel.portraits|tojson}}'>
+<div class="bar"><h2>Illustration {{loop.index}}</h2><small>of {{panels|length}}</small>
+{% if not outdated %}<div class="panel-actions bar"><button data-edit="before">＋ Before</button><button data-edit="after">＋ After</button><button data-edit="duplicate">Duplicate</button>
+{% if panels|length > 1 %}<button class="danger" data-edit="delete-panel">Delete panel</button>{% endif %}</div>{% endif %}</div>
+<div class="panel-grid">
+<div><h3>Chapter text</h3><div class="passage">{{panel.source or panel.get("excerpt","")}}</div></div>
+<fieldset {% if outdated %}disabled{% endif %}>
+<label>Image description<textarea class="description-field" name="description" required maxlength="8000">{{panel.description}}</textarea></label>
+<label>Characters <small>Separate names with commas</small>
+<input name="characters" list="cast-names" value="{{panel.characters|join(', ')}}"></label>
+<div class="portraits"></div>
+<label>Dialogue<textarea name="dialogue" maxlength="8000" rows="3">{{panel.dialogue}}</textarea></label>
+<label>Caption<textarea name="caption" rows="2" maxlength="8000">{{panel.caption}}</textarea></label>
+{% if not outdated %}<label class="approval"><input type="checkbox" name="approved" {% if panel.approved %}checked{% endif %}>Approve this illustration</label>{% endif %}
+</fieldset>
+<div class="artwork">
+<h3>Illustration preview</h3>
+<div class="versions"></div>
+<div class="generation-error" role="alert" hidden></div>
+{% if not outdated %}<button class="primary wide generate" type="button">Generate image</button>{% endif %}
+</div>
+</div>
+</section>
+{% endfor %}
+<datalist id="cast-names">{% for p in people %}<option value="{{p.name}}">{% endfor %}</datalist>
+{% endif %}
+</div>
+{% if placement_editor %}{% include "lettering_editor.html" %}{% endif %}
+<div id="rendering" role="status" hidden><span></span> <button id="stop">Stop after this image</button></div>
+<dialog id="viewer"><div class="bar"><h2>Image review</h2><button id="close-viewer">Close</button></div><div id="review-grid"></div></dialog>
+{% endblock %}

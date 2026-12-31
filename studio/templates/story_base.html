@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Story library{% endblock %} · Story Studio</title>
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/stories.css">
+<script defer src="/static/session.js"></script>
+{% block script %}<script defer src="/static/stories.js"></script>{% endblock %}
+</head>
+<body data-account="{{ g.user.id }}">
+<header><div class="wrap bar"><strong><span class="logo">✳</span> Story Studio</strong>
+<a href="/stories">Story library</a><a href="/">CharacterStudio</a>
+<a href="/account">Account · {{ g.user.name }}</a></div></header>
+<main class="wrap">
+<p id="status" role="status"></p>
+{% block content %}{% endblock %}
+</main>
+</body></html>

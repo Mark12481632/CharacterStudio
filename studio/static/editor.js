@@ -78,7 +78,7 @@ function setupEditor(dialog) {
     while (s.pending && state === s) {
       s.pending = false;
       try {
-        const result = await post(s.path + '/preview', fields(s));
+        const result = await s.request(s.path + '/preview', fields(s));
         const bytes = Uint8Array.from(atob(result.layer), c => c.charCodeAt(0));
         const layer = await createImageBitmap(new Blob([bytes],{type:'image/png'}));
         if (state !== s) { layer.close(); return; }
@@ -103,8 +103,8 @@ function setupEditor(dialog) {
     s.busy = false;
   }
 
-  document.querySelectorAll('button.edit').forEach(button => button.onclick = async () => {
-    const s = state = {path:button.dataset.path, button, photo:new Image(), index:0};
+  async function open(path, original, request, saved) {
+    const s = state = {path, request, saved, photo:new Image(), index:0};
     ctx.clearRect(0,0,1024,1024);
     showStyle(null);
     words.value = '';
@@ -113,13 +113,19 @@ function setupEditor(dialog) {
     cancel.disabled = false;
     status.textContent = 'Opening original…';
     dialog.showModal();
-    s.photo.src = s.path + '/original';
+    s.photo.src = original;
     try {
       await s.photo.decode();
       if (state === s) await update(s);
     } catch {
       if (state === s) status.textContent = 'Unable to load the original photograph.';
     }
+  }
+  document.querySelectorAll('button.edit').forEach(button => button.onclick = () => {
+    const path = button.dataset.path;
+    return open(path,path+'/original',post,() => {
+      button.closest('article').querySelector('img').src = path+'?edited='+Date.now();
+    });
   });
 
   function point(event) {
@@ -172,8 +178,8 @@ function setupEditor(dialog) {
     s.saving = true;
     save.disabled = cancel.disabled = part.disabled = words.disabled = true;
     try {
-      await post(s.path+'/save',fields(s));
-      s.button.closest('article').querySelector('img').src = s.path+'?edited='+Date.now();
+      const result = await s.request(s.path+'/save',fields(s));
+      s.saved(result);
       dialog.close();
     } catch (error) {
       s.saving = false;
@@ -181,5 +187,6 @@ function setupEditor(dialog) {
       status.textContent = error.message;
     }
   };
+  return open;
 }
-setupEditor(document.querySelector('#editor'));
+const openLetteringEditor = setupEditor(document.querySelector('#editor'));

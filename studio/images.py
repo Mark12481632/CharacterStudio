@@ -60,9 +60,10 @@ def redact(value, key):
     )
 
 
-def construct_prompt(scene, indexed):
+def construct_prompt(scene, indexed, style=None):
     instructions = [
-        "Create a photorealistic photograph with natural skin texture, realistic optics and coherent lighting."
+        style
+        or "Create a photorealistic photograph with natural skin texture, realistic optics and coherent lighting."
     ]
     if indexed:
         instructions.extend(
@@ -80,7 +81,7 @@ def construct_prompt(scene, indexed):
     return "\n".join([*instructions, "Scene: " + scene])
 
 
-def render(key, prompt, mode, refs, *, quality="high"):
+def render(key, prompt, mode, refs, *, quality="high", style=None):
     detail, size = PRESETS[quality]
     if not key:
         raise ValueError("Set OPENAI_API_KEY and restart CharacterStudio.")
@@ -90,7 +91,7 @@ def render(key, prompt, mode, refs, *, quality="high"):
         "quality": detail,
         "size": size,
         "moderation": mode,
-        "prompt": construct_prompt(prompt, indexed),
+        "prompt": construct_prompt(prompt, indexed, style),
         "output_format": "png",
     }
     endpoint = "generations"

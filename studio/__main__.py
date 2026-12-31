@@ -7,14 +7,24 @@ from getpass import GetPassWarning, getpass
 
 from waitress import serve
 
-from . import create_app, storage
+from . import create_app, keyfile, storage
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
-    "command", choices=["setup", "rollback", "serve"], default="serve", nargs="?"
+    "command", choices=["setup", "rollback", "serve", "key"], default="serve", nargs="?"
 )
 args = parser.parse_args()
 warnings.simplefilter("error", GetPassWarning)
+
+if args.command == "key":
+    if not sys.stdin.isatty():
+        parser.error("Use an interactive local Terminal.")
+    try:
+        keyfile.save(keyfile.KEY_FILE, getpass("OpenAI API key (hidden): "))
+    except ValueError, OSError, EOFError:
+        parser.error("Cannot save key. Check the key and directory permissions.")
+    print(f"Saved {keyfile.KEY_FILE}. Restart CharacterStudio to use it.")
+    sys.exit()
 
 # Setup, rollback and the server must never share an active store.
 storage.ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -52,8 +62,15 @@ if not (storage.ROOT / "accounts/users.sqlite").is_file():
     parser.error(
         "Stop the server, back up instance and run python -m studio setup first."
     )
-if sys.stdin.isatty() and not os.getenv("OPENAI_API_KEY"):
-    key = getpass("OpenAI API key (press Return for gallery only): ").strip()
+if not os.getenv("OPENAI_API_KEY"):
+    try:
+        key = keyfile.load(keyfile.KEY_FILE)
+    except ValueError, OSError:
+        parser.error(
+            "Cannot read private key file. Run python -m studio key to replace it."
+        )
+    if not key and sys.stdin.isatty():
+        key = getpass("OpenAI API key (press Return for gallery only): ").strip()
     if key:
         os.environ["OPENAI_API_KEY"] = key
 

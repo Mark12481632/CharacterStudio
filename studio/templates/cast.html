@@ -1,0 +1,53 @@
+{% extends "story_base.html" %}
+{% block script %}<script defer src="/static/cast.js"></script>{% endblock %}
+{% block title %}Characters · {{story.title}}{% endblock %}
+{% block content %}
+<div class="bar gallery-title"><h1>Characters</h1><a href="/stories/{{ident}}">← {{story.title}}</a>
+{% if people %}<a href="/?story={{ident}}">Create a scene →</a>{% endif %}</div>
+<div class="layout">
+<section class="cast-nav">
+<h2>{{story.title}}</h2>
+<a href="{{request.path}}">＋ New character</a>
+{% for p in people %}
+<a class="row" href="?person={{p.id}}" {% if person and p.id==person.id %}aria-current="page"{% endif %}>
+{% if p.refs and p.refs[0] in photos %}<img alt="" src="/characters/{{p.refs[0]}}">{% endif %}
+<span>{{p.name}}<br><small>{{p.options|length}} linked{% if p.missing %} · Missing portrait{% endif %}</small></span></a>
+{% else %}<p>Enter a character’s name and select their portrait on the right.</p>{% endfor %}
+</section>
+<section><form id="cast-form">
+<input type="hidden" name="revision" value="{{revision}}">
+<input type="hidden" name="person" value="{{person.id if person else ''}}">
+<h2>{{'Edit character' if person else 'New character'}}</h2>
+<label>Name in this story<input name="name" required maxlength="80" value="{{person.name if person else ''}}" placeholder="e.g. Marion"></label>
+<fieldset class="physical-profile"><legend>Physical details (optional)</legend>
+{% for key, (label, example) in profile_fields.items() %}
+<label>{{label}}<input name="{{key}}" maxlength="200" value="{{person.get(key, '') if person else ''}}" placeholder="{{example}}"></label>
+{% endfor %}
+</fieldset>
+<label>Other appearance notes<textarea name="description" maxlength="2000" placeholder="Describe the character if you need a new portrait.">{{person.description if person else ''}}</textarea></label>
+<h3>Choose portraits · {{photos|length}} / {{limit}}</h3>
+<p>Select one or more. You can switch between them when composing a scene.</p>
+{% if person and person.missing %}<p class="warning">A linked portrait was removed. Review the remaining choices before saving.</p>{% endif %}
+{% if photos %}
+<input type="search" aria-label="Find a portrait" id="find" placeholder="Find a portrait by name">
+<div class="portrait-grid">
+{% for id,name in photos.items() %}
+<label><input type="checkbox" name="ref" value="{{id}}" {% if person and id in person.refs %}checked{% endif %}><img src="/characters/{{id}}" loading="lazy" alt=""><span>{{name}}</span></label>
+{% endfor %}
+</div>
+<label id="default-label">Default appearance <select name="default" data-first="{{person.refs[0] if person and person.refs else ''}}"></select></label>
+{% endif %}
+<details id="make" {% if not photos or (person and not person.options) %}open{% endif %}><summary>Need a new portrait?</summary>
+{% if photos|length >= limit %}<p>Library full. Free a slot before generating.</p>
+{% elif not ready %}<p>Restart with an OpenAI key to generate a portrait.</p>
+{% else %}
+<label>New image name<input name="portrait" maxlength="40" placeholder="e.g. Marion_01"></label>
+<p>One low-quality 816 × 816 portrait from the description above. Budget estimate US$0.03 plus prompt costs. Actual charges vary. Review before saving.</p>
+<button type="button" id="generate">Generate portrait</button>
+<div id="candidate" hidden><img alt="Generated portrait for review"><p>Save to add this portrait to your library and make it the default. Discarding won’t reverse the charge.</p><button type="button" id="discard">Discard portrait</button></div>
+{% endif %}
+</details>
+<div class="bar"><button class="primary" id="save">Save character</button>
+{% if person %}<button class="danger" type="button" id="remove">Remove from story</button>{% endif %}</div>
+</form></section></div>
+{% endblock %}

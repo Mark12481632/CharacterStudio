@@ -1,6 +1,6 @@
 # CharacterStudio
 
-A Python web app with local accounts for creating photographs from named character references. Store up to ten portraits, write a scene, verify the automatically selected cast and save the result as a PNG. Organise shared images in named galleries and edit lettering locally. Arrange gallery images into A4 PDFs and keep them in the local PDF library. The app runs on your Mac. Image generation uses the paid OpenAI Image API.
+A Python web app with local accounts for creating photographs from named character references. Store up to 100 portraits per account, write a scene, verify the automatically selected cast and save the result as a PNG. Organise shared images in named galleries and edit lettering locally. Arrange gallery images into A4 PDFs and keep them in the local PDF library. The app runs on your Mac. Image generation uses the paid OpenAI Image API.
 
 ## Quick start on macOS
 
@@ -15,7 +15,7 @@ python3.14 -m venv .venv
 
 Run setup once. Enter the chosen temporary password for the protected manager `mdr` twice at the hidden prompts. Setup copies your existing library into that account. On subsequent launches use only the final command.
 
-Paste your OpenAI API key at the hidden prompt or press Return for local use without generation. Visit [CharacterStudio](http://127.0.0.1:8765). Log in as `mdr` and replace the temporary password. Use Control-C to stop. All registered users can incur charges when a key is configured.
+Optional one-time key setup — run `.venv/bin/python -m studio key` and paste your key at the hidden prompt. This saves a private plaintext file at `~/.config/characterstudio/openai-key`. Startup uses OPENAI_API_KEY first, then the file, then the interactive prompt. Visit [CharacterStudio](http://127.0.0.1:8765). Log in as `mdr` and replace the temporary password. Use Control-C to stop. All registered users can incur charges when a key is configured.
 
 [User manual](docs/manual.md) · [Architecture and testing](docs/design.md) · [Handover](docs/handover.md)
 

@@ -1,0 +1,23 @@
+<dialog id="editor" aria-labelledby="editor-title">
+<div class="workbench">
+<canvas width="1024" height="1024" aria-label="Drag text and bubbles on the photograph"></canvas>
+<aside>
+<h2 id="editor-title">{% if placement_editor %}Edit text &amp; positions{% else %}Edit Text &amp; Bubbles{% endif %}</h2>
+{% if placement_editor %}
+<p>Drag a bubble or caption to move it. Drag the green dot to aim the tail or thought trail. Edit the selected text below. Text changes apply to all versions of this panel and require reapproval. Positions apply only to this version.</p>
+{% else %}
+<p>Drag a sound effect, bubble or caption to move it. Drag the green dot to aim the pointer. Double-click to edit text.</p>
+{% endif %}
+<label>Selected item<select id="part"></select></label>
+<label>Text<textarea id="words" maxlength="1500"></textarea></label>
+<fieldset id="sfx-controls" hidden>
+<legend>Sound effect</legend>
+<label>Size <span id="size-label"></span><input id="sfx-size" type="range" min="24" max="180"></label>
+<label>Rotation <span id="angle-label"></span><input id="sfx-angle" type="range" min="-180" max="180"></label>
+<label class="row">Colour<input type="color" id="sfx-color"></label>
+</fieldset>
+<p id="edit-status" role="status"></p>
+<div class="row"><button id="cancel-edit">Cancel</button><button class="primary" id="save-edit">Save Changes</button></div>
+</aside>
+</div>
+</dialog>

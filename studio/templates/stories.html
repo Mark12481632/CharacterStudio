@@ -1,0 +1,41 @@
+{% extends "story_base.html" %}
+{% block content %}
+<div class="bar gallery-title"><h1>My stories</h1><button class="primary" id="new">＋ New story</button></div>
+<dialog id="create">
+<form>
+<h2>New story</h2>
+<label>Title<input required name="title"></label>
+<label>Genres (optional, comma-separated)<input name="genres" placeholder="Mystery, magical realism"></label>
+<label>Story idea · a sentence or two is enough<textarea required name="premise" placeholder="Who is the story about, and what happens to them?"></textarea></label>
+<p>Creating a story sends your idea to OpenAI to start a conversation. AI requests may incur charges.</p>
+<div class="bar"><button class="primary">Create story</button><button type="button" id="cancel">Cancel</button></div>
+<p role="alert" class="warning"></p>
+</form>
+</dialog>
+<div class="bar filters">
+<input type="search" id="search" aria-label="Search stories" placeholder="Search titles, genres or premises">
+<select id="shelf" aria-label="Library"><option value="0">Active</option><option value="1">Archived</option></select>
+<select id="stage" aria-label="Stage"><option value="">All stages</option><option>Brief</option><option>Writing</option><option>Approved</option></select>
+<select id="sort" aria-label="Sort by"><option value="modified">Last modified</option><option value="created">Newest</option><option value="title">Title A–Z</option></select>
+<button id="view">List view</button>
+</div>
+<div class="gallery" id="books">
+{% for b in books %}
+<section data-id="{{ b.id }}" data-revision="{{ b.revision }}" data-created="{{ b.created }}" data-modified="{{ b.modified }}" data-archived="{{ b.archived }}" data-stage="{{ b.stage }}" data-count="{{ b.count }}" data-turns="{{ b.turns }}" {% if b.archived %}hidden{% endif %}>
+<div class="cover" aria-hidden="true">{{ b.title[0] }}</div>
+<div class="description">
+<b>{{ b.stage }}</b>
+<h2><a href="/stories/{{ b.id }}">{{ b.title }}</a></h2>
+<p>{{ b.premise }}</p>
+<small>{{ b.genres|join(' · ') or 'No genres' }}</small>
+</div>
+<div><small>{{ b.count }} chapter{{ 's' if b.count != 1 }} · 0 illustrations<br>
+Created {{ b.created }} UTC<br>Modified {{ b.modified }} UTC</small>
+<div class="bar actions"><a href="/stories/{{b.id}}/storyboard">Storyboard</a><button data-action="rename">Rename</button>
+<button data-action="{{ 'restore' if b.archived else 'archive' }}">{{ 'Restore' if b.archived else 'Archive' }}</button>
+<button data-action="delete" class="danger">Delete</button></div></div>
+</section>
+{% endfor %}
+</div>
+<p id="empty" hidden>No stories here. Create a story or change the filters.</p>
+{% endblock %}

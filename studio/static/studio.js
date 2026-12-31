@@ -14,7 +14,8 @@ if (!rejection) {
 const quality = document.querySelector('#quality');
 if (quality && sessionStorage.getItem('studio-quality') === 'low') quality.value = 'low';
 if (quality) quality.onchange = () => sessionStorage.setItem('studio-quality', quality.value);
-const draft = 'studio-draft-' + document.body?.dataset.scope;
+const storyId = scene.elements?.namedItem?.('story')?.value;
+const draft = 'studio-draft-' + document.body?.dataset.scope + (storyId ? '-' + storyId : '');
 promptBox.value = sessionStorage.getItem(draft) || '';
 
 async function post(url, data, signal) {
@@ -32,13 +33,23 @@ function preview() {
   setTimeout(async () => {
     if (current !== version) return;
     try {
-      const {names} = await post('/matches', new FormData(scene));
+      const {names, missing} = await post('/matches', new FormData(scene));
+      if (current === version && missing?.length) {
+        refs.textContent = 'Choose or generate a portrait in Manage characters for ' + missing.join(', ') + '.';
+        return;
+      }
       if (current === version) refs.textContent = names.length ? 'Attaching: ' + names.map((name,i) => 'Image ' + (i+1) + ' = ' + name).join(' · ') : 'No photos attached. Mention a character by name.';
     } catch {
       if (current === version) refs.textContent = 'Reference preview unavailable.';
     }
   }, 180);
 }
+document.querySelectorAll('.appearance').forEach(select => select.onchange = () => {
+  const face = document.getElementById(select.dataset.face);
+  face.hidden = !select.value;
+  if (select.value) face.src = '/characters/' + select.value;
+  preview();
+});
 promptBox.oninput = preview;
 preview();
 document.querySelectorAll('.insert').forEach(button => button.onclick = () => {
@@ -76,7 +87,7 @@ for (const form of document.forms) if (form.dataset.organise === undefined) form
     }
     await post(form.action, data, controller.signal);
     if (form === scene) sessionStorage.removeItem(draft);
-    location.replace(form === scene ? '/?new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
+    location.replace(form === scene ? '/?' + (storyId ? 'story=' + encodeURIComponent(storyId) + '&' : '') + 'new=' + Date.now() + '#gallery' : '/?updated=' + Date.now());
   } catch (error) {
     const message = controller.signal.aborted
       ? 'The browser stopped waiting. Check the gallery before retrying. The server may still finish.'
